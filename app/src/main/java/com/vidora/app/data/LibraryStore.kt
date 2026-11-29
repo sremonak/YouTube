@@ -30,6 +30,12 @@ data class LibraryData(
     val bookmarks: List<PlaybackBookmark> = emptyList(),
     val savedSearches: List<SavedSearch> = emptyList(),
     val videoSpeeds: List<VideoSpeed> = emptyList(),
+    val deviceMedia: List<DeviceMedia> = emptyList(),
+    val deviceFolders: List<String> = emptyList(),
+    val devicePositions: List<DevicePosition> = emptyList(),
+    val smartPlaylists: List<SmartPlaylist> = emptyList(),
+    val listeningDays: List<ListeningDay> = emptyList(),
+    val listeningEnabled: Boolean = true,
 )
 
 /** Explicit local timestamp, independent of resume/history measurements. Included in library backup. */
@@ -197,6 +203,33 @@ class LibraryStore(context: Context, private val scope: CoroutineScope) {
             (listOf(VideoSpeed(url, speed)) + d.videoSpeeds.filterNot { it.url == url }).take(200))
     }
     fun forgetVideoSpeed(url: String) = mutate { d -> d.copy(videoSpeeds = d.videoSpeeds.filterNot { it.url == url }) }
+
+    fun addDeviceMedia(items: List<DeviceMedia>) = mutate { d ->
+        d.copy(deviceMedia = (items.filter { it.uri.startsWith("content://") } + d.deviceMedia).distinctBy { it.uri }.take(2000))
+    }
+    fun replaceDeviceFolder(folder: String, items: List<DeviceMedia>) = mutate { d -> d.copy(
+        deviceFolders = (d.deviceFolders + folder).distinct().take(20),
+        deviceMedia = (items + d.deviceMedia.filterNot { it.folder == folder }).distinctBy { it.uri }.take(2000)) }
+    fun forgetDeviceFolder(folder: String) = mutate { d -> d.copy(deviceFolders = d.deviceFolders - folder,
+        deviceMedia = d.deviceMedia.filterNot { it.folder == folder }) }
+    fun removeDeviceMedia(uri: String) = mutate { d -> d.copy(deviceMedia = d.deviceMedia.filterNot { it.uri == uri },
+        devicePositions = d.devicePositions.filterNot { it.uri == uri }) }
+    fun saveDevicePosition(uri: String, position: Long) = mutate { d -> d.copy(devicePositions =
+        (listOf(DevicePosition(uri, position.coerceAtLeast(0))) + d.devicePositions.filterNot { it.uri == uri }).take(2000)) }
+    fun saveSmartPlaylist(rule: SmartPlaylist) = mutate { d -> d.copy(smartPlaylists =
+        (listOf(rule.copy(name = rule.name.trim().take(80).ifBlank { "Smart playlist" }, creator = rule.creator.trim().take(200),
+            minimumMinutes = rule.minimumMinutes.coerceIn(0, 600))) + d.smartPlaylists.filterNot { it.id == rule.id }).take(50)) }
+    fun deleteSmartPlaylist(id: String) = mutate { d -> d.copy(smartPlaylists = d.smartPlaylists.filterNot { it.id == id }) }
+    fun setListeningEnabled(enabled: Boolean) = mutate { it.copy(listeningEnabled = enabled) }
+    fun clearListening() = mutate { it.copy(listeningDays = emptyList()) }
+    fun addListening(date: String, millis: Long, audio: Boolean) = mutate { d ->
+        if (!d.listeningEnabled || millis !in 1..30_000) d else {
+            val old = d.listeningDays.firstOrNull { it.date == date } ?: ListeningDay(date)
+            val updated = if (audio) old.copy(audioMs = (old.audioMs + millis).coerceAtMost(86_400_000))
+                else old.copy(videoMs = (old.videoMs + millis).coerceAtMost(86_400_000))
+            d.copy(listeningDays = (listOf(updated) + d.listeningDays.filterNot { it.date == date }).sortedByDescending { it.date }.take(90))
+        }
+    }
 
     // local playlists
     fun playlist(id: String): LocalPlaylist? = _data.value.playlists.firstOrNull { it.id == id }

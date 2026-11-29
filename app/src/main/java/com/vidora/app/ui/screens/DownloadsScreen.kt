@@ -83,10 +83,10 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DownloadsScreen(nav: NavHostController) {
+fun DownloadsScreen(nav: NavHostController, initialAudio: Boolean = false) {
     val context = LocalContext.current
     val items by Graph.downloads.items.collectAsStateWithLifecycle()
-    var filter by rememberSaveable { mutableStateOf(0) } // 0 all, 1 video, 2 audio
+    var filter by rememberSaveable { mutableStateOf(if (initialAudio) 2 else 0) } // 0 all, 1 video, 2 audio
     var deleteTarget by remember { mutableStateOf<DownloadRecord?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var view by rememberSaveable { mutableStateOf(DownloadView.ALL) }

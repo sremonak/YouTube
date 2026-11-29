@@ -68,6 +68,7 @@ data class PlayerUiState(
     val loading: Boolean = false,
     val error: String? = null,
     val audioOnly: Boolean = false,
+    val musicMode: Boolean = false,
     val quality: VideoOption? = null,
     val audio: AudioOption? = null,
     val speed: Float = 1f,
@@ -75,6 +76,10 @@ data class PlayerUiState(
     val queueIndex: Int = -1,
     val isPlaying: Boolean = false,
     val localFile: Boolean = false,
+    val localUri: String? = null,
+    val externalCaptionName: String? = null,
+    val externalCaptionCues: List<com.vidora.app.data.TranscriptCue> = emptyList(),
+    val externalCaptionOffsetMs: Long = 0,
     val segments: List<SponsorSegment> = emptyList(),
     val sleepTimerEndsAt: Long = 0,
     val sleepTimerElapsedAt: Long = 0,
@@ -281,6 +286,7 @@ class PlayerManager(private val context: Context, private val scope: CoroutineSc
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
+                sampleListening()
                 _state.value = _state.value.copy(isPlaying = isPlaying)
                 scheduleWatchHistory(isPlaying)
                 if (!isPlaying) persistPosition()
@@ -321,6 +327,7 @@ class PlayerManager(private val context: Context, private val scope: CoroutineSc
         val enteringPrivate = s.incognito && !settings.incognito
         settings = s
         if (enteringPrivate) {
+            listeningClock.reset(); listeningPending = 0
             _state.value = _state.value.copy(speed = s.defaultSpeed)
             exoPlayer.playbackParameters = PlaybackParameters(s.defaultSpeed)
         }
@@ -383,14 +390,30 @@ class PlayerManager(private val context: Context, private val scope: CoroutineSc
         _state.value = _state.value.copy(error = "Publisher rate limit. Retry in ${((rateLimitUntil - System.currentTimeMillis()) / 1000).coerceAtLeast(1)} seconds.")
         return true
     }
-    fun play(item: VideoItem, queue: List<VideoItem>? = null, startPositionMs: Long? = null) {
+    fun play(item: VideoItem, queue: List<VideoItem>? = null, startPositionMs: Long? = null, audioOnlyOverride: Boolean? = null) {
+        if (item.url.startsWith("content://") && Graph.library.data.value.deviceMedia.any { it.uri == item.url }) {
+            val media = Graph.library.data.value.deviceMedia.first { it.uri == item.url }
+            playLocal(item, Uri.parse(item.url), audioOnlyOverride ?: media.audio, queue, startPositionMs)
+            return
+        }
+        if (_state.value.localFile && queue != null) {
+            val offline = Graph.downloads.items.value.firstOrNull { it.video.url == item.url && it.status == com.vidora.app.download.DownloadStatus.COMPLETED && it.uri != null }
+            if (offline != null) {
+                playLocal(item, Uri.parse(offline.uri), offline.kind == com.vidora.app.download.DownloadKind.AUDIO, queue, startPositionMs)
+                return
+            }
+        }
         if (pausedByPublisher(item.url)) return
         val newQueue = (queue ?: _state.value.queue.takeIf { q -> q.any { it.url == item.url } } ?: listOf(item))
             .distinctBy { it.url }
         val index = newQueue.indexOfFirst { it.url == item.url }.coerceAtLeast(0)
+        val continueMusic = audioOnlyOverride == true || (audioOnlyOverride == null && _state.value.musicMode && queue != null && _state.value.queue.any { it.url == item.url })
+        val nextAudioOnly = audioOnlyOverride ?: if (_state.value.musicMode && !continueMusic) settings.audioOnlyDefault
+            else if (_state.value.slowNetworkAudio) false else _state.value.audioOnly
         if (_state.value.current?.url == item.url && _state.value.details != null) {
-            _state.value = _state.value.copy(queue = newQueue, queueIndex = index)
+            _state.value = _state.value.copy(queue = newQueue, queueIndex = index, musicMode = continueMusic)
             startPositionMs?.let { seekTo(it.coerceAtLeast(0)) }
+            if (nextAudioOnly != _state.value.audioOnly) setAudioOnly(nextAudioOnly)
             exoPlayer.play()
             return
         }
@@ -407,11 +430,12 @@ class PlayerManager(private val context: Context, private val scope: CoroutineSc
         _state.value = _state.value.copy(
             startupMs = 0, extractMs = 0, startPrefetched = prefetched, playingCodec = null,
             current = item, details = null, loading = true, error = null, speed = nextSpeed,
-            queue = newQueue, queueIndex = index, localFile = false, segments = emptyList(),
+            queue = newQueue, queueIndex = index, localFile = false, localUri = null, segments = emptyList(),
+            externalCaptionName = null, externalCaptionCues = emptyList(), externalCaptionOffsetMs = 0,
             quality = null, audio = null, subtitle = null, audioTrackId = null, restored = false,
             playingHeight = 0,
             // audio-only that was forced by a slow network: try video again on the next item
-            audioOnly = if (_state.value.slowNetworkAudio) false else _state.value.audioOnly,
+            audioOnly = nextAudioOnly, musicMode = continueMusic,
             slowNetworkAudio = false,
         )
         exoPlayer.stop()
@@ -449,7 +473,7 @@ class PlayerManager(private val context: Context, private val scope: CoroutineSc
                 if (settings.saveHistory && !settings.incognito) Graph.library.addHistory(merged)
                 val requestedResume = userRetryPosition?.takeIf { it.first == item.url }?.second
                 userRetryPosition = null
-                val resumeAt = startPositionMs?.coerceAtLeast(0) ?: requestedResume ?: if (settings.resumePlayback && !merged.isLive) {
+                val resumeAt = startPositionMs?.coerceAtLeast(0) ?: requestedResume ?: if (settings.resumePlayback && !settings.incognito && !merged.isLive) {
                     Graph.library.positionOf(merged.url).takeIf { it > 5_000 && (merged.duration == 0L || it < merged.duration * 1000 - 10_000) } ?: 0
                 } else 0
                 prepare(details, resumeAt, autoPlay = true)
@@ -464,23 +488,28 @@ class PlayerManager(private val context: Context, private val scope: CoroutineSc
     }
 
     /** Plays a downloaded file from local storage (works fully offline). */
-    fun playLocal(item: VideoItem, uri: Uri, audioOnly: Boolean) {
+    fun playLocal(item: VideoItem, uri: Uri, audioOnly: Boolean, queue: List<VideoItem>? = null, startPositionMs: Long? = null) {
         clearSectionRepeat()
         persistPosition()
         historyReportedFor = null
         historyAttempts = 0
         if (settings.saveHistory && !settings.incognito) Graph.library.addHistory(item)
         loadJob?.cancel()
+        recoveryJob?.cancel()
+        val localQueue = (queue ?: listOf(item)).distinctBy { it.url }
         _state.value = PlayerUiState(
-            current = item, localFile = true, audioOnly = audioOnly,
+            current = item, localFile = true, localUri = uri.toString(), audioOnly = audioOnly,
             speed = com.vidora.app.data.VideoSpeedMemory.next(Graph.library.data.value.videoSpeeds,
                 item.url, _state.value.current?.url, _state.value.speed, settings.defaultSpeed, settings.incognito),
-            queue = listOf(item), queueIndex = 0,
+            queue = localQueue, queueIndex = localQueue.indexOfFirst { it.url == item.url }.coerceAtLeast(0),
             sleepTimerEndsAt = _state.value.sleepTimerEndsAt, sleepTimerElapsedAt = _state.value.sleepTimerElapsedAt,
             sleepAtEnd = _state.value.sleepAtEnd,
         )
         val mediaItem = MediaItem.Builder().setUri(uri).setMediaMetadata(metadata(item)).build()
-        exoPlayer.setMediaSource(ProgressiveMediaSource.Factory(dataSourceFactory).createMediaSource(mediaItem))
+        val resume = startPositionMs ?: if (!settings.incognito && settings.resumePlayback)
+            Graph.library.data.value.devicePositions.firstOrNull { it.uri == uri.toString() }?.positionMs ?: 0 else 0
+        exoPlayer.setMediaSource(ProgressiveMediaSource.Factory(dataSourceFactory).createMediaSource(mediaItem), resume.coerceAtLeast(0))
+        exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).build()
         exoPlayer.playbackParameters = PlaybackParameters(_state.value.speed)
         exoPlayer.prepare()
         exoPlayer.play()
@@ -489,6 +518,11 @@ class PlayerManager(private val context: Context, private val scope: CoroutineSc
 
     fun retry() {
         val current = _state.value.current ?: return
+        val local = _state.value.localUri
+        if (_state.value.localFile && local != null) {
+            playLocal(current, Uri.parse(local), _state.value.audioOnly, _state.value.queue, exoPlayer.currentPosition)
+            return
+        }
         if (pausedByPublisher(current.url)) return
         userRetryPosition = current.url to exoPlayer.currentPosition
         _state.value = _state.value.copy(details = null)
@@ -523,11 +557,20 @@ class PlayerManager(private val context: Context, private val scope: CoroutineSc
 
     fun setSubtitle(option: SubtitleOption?) {
         val details = _state.value.details ?: return
-        _state.value = _state.value.copy(subtitle = option)
+        _state.value = _state.value.copy(subtitle = option, externalCaptionName = null, externalCaptionCues = emptyList(), externalCaptionOffsetMs = 0)
         if (option != null) scope.launch { Graph.settings.update { it.copy(captionsEnabled = true, captionLang = option.languageCode) } }
         else scope.launch { Graph.settings.update { it.copy(captionsEnabled = false) } }
         prepare(details, exoPlayer.currentPosition, exoPlayer.playWhenReady, forced = _state.value.quality)
     }
+
+    fun setExternalCaptions(name: String?, cues: List<com.vidora.app.data.TranscriptCue> = emptyList()) {
+        if (_state.value.current == null) return
+        require(cues.size <= com.vidora.app.data.TranscriptParser.MAX_CUES)
+        _state.value = _state.value.copy(externalCaptionName = name?.take(200), externalCaptionCues = cues.sortedBy { it.startMs }, externalCaptionOffsetMs = 0)
+        exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, name != null || _state.value.subtitle == null).build()
+    }
+    fun setExternalCaptionOffset(value: Long) { _state.value = _state.value.copy(externalCaptionOffsetMs = value.coerceIn(-60_000, 60_000)) }
 
     fun setAudioTrack(track: AudioTrack) {
         val details = _state.value.details ?: return
@@ -796,7 +839,7 @@ class PlayerManager(private val context: Context, private val scope: CoroutineSc
             autoQuality = adaptive || (!s.audioOnly && !manualQuality),
             bandwidthKbps = bandwidthMeter.bitrateEstimate / 1000,
         )
-        val sub = s.subtitle
+        val sub = s.subtitle.takeIf { s.externalCaptionName == null }
         val withSubs = if (sub != null && !item.isLive) MergingMediaSource(true, source, subtitleSource(sub)) else source
         exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, sub == null)
@@ -1141,12 +1184,34 @@ class PlayerManager(private val context: Context, private val scope: CoroutineSc
         }
     }
 
+    private val listeningClock = com.vidora.app.data.ListeningClock()
+    private var listeningPending = 0L
+    private var listeningDate = ""
+    private var listeningAudio = false
+    private fun sampleListening() {
+        val s = _state.value
+        val permitted = !settings.incognito && settings.saveHistory && Graph.library.data.value.listeningEnabled
+        val date = java.time.LocalDate.now().toString()
+        if (date != listeningDate || s.audioOnly != listeningAudio) { flushListening(); listeningDate = date; listeningAudio = s.audioOnly }
+        val delta = listeningClock.sample(android.os.SystemClock.elapsedRealtime(), s.current?.url?.plus(":${s.audioOnly}"), exoPlayer.isPlaying, permitted)
+        if (!permitted) listeningPending = 0 else listeningPending += delta
+        if (listeningPending >= 10_000) flushListening()
+    }
+    private fun flushListening() {
+        if (listeningPending > 0 && !settings.incognito && settings.saveHistory && Graph.library.data.value.listeningEnabled)
+            Graph.library.addListening(listeningDate, listeningPending, listeningAudio)
+        listeningPending = 0
+    }
+    fun setListeningTracking(enabled: Boolean) { listeningClock.reset(); listeningPending = 0; Graph.library.setListeningEnabled(enabled) }
+    fun clearListeningStatistics() { listeningClock.reset(); listeningPending = 0; Graph.library.clearListening() }
+
     private fun startTicker() {
         if (tickerJob?.isActive == true) return
         tickerJob = scope.launch(Dispatchers.Main) {
             var counter = 0
             while (isActive) {
                 delay(500)
+                sampleListening()
                 val s = _state.value
                 if (exoPlayer.isPlaying && settings.sponsorBlock && s.segments.isNotEmpty()) {
                     val pos = exoPlayer.currentPosition
@@ -1164,9 +1229,14 @@ class PlayerManager(private val context: Context, private val scope: CoroutineSc
     }
 
     private fun persistPosition(reset: Boolean = false) {
+        sampleListening(); flushListening()
         val s = _state.value
         val current = s.current ?: return
-        if (current.isLive || !settings.saveHistory || settings.incognito) return
+        if (settings.incognito) return
+        if (s.localFile && s.localUri != null && settings.resumePlayback) {
+            Graph.library.saveDevicePosition(s.localUri, if (reset) 0 else exoPlayer.currentPosition)
+        }
+        if (current.isLive || !settings.saveHistory) return
         val position = if (reset) 0 else exoPlayer.currentPosition
         if (reset || position > 0) Graph.library.savePosition(current.url, position)
     }

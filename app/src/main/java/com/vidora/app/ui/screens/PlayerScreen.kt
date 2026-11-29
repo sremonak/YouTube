@@ -142,7 +142,7 @@ import com.vidora.app.ui.components.VideoCard
 import com.vidora.app.util.Format
 import kotlinx.coroutines.delay
 
-internal enum class Sheet { NONE, QUALITY, SPEED, SLEEP, BOOKMARKS, SECTION, QUEUE, CAPTIONS, TRANSCRIPT, AUDIO, EQ, COMMENTS, PLAYLIST, STATS, SETTINGS, CHAPTERS, CAST }
+internal enum class Sheet { NONE, QUALITY, SPEED, SLEEP, BOOKMARKS, SECTION, QUEUE, CAPTIONS, TRANSCRIPT, SUBTITLE_FILE, AUDIO, EQ, COMMENTS, PLAYLIST, STATS, SETTINGS, CHAPTERS, CAST }
 
 @Composable
 fun PlayerScreen(
@@ -275,6 +275,7 @@ private fun LegacySheets(sheet: Sheet, state: PlayerUiState, actions: VideoActio
         Sheet.QUEUE -> QueueSheet(state, actions, onDismiss)
         Sheet.CAPTIONS -> CaptionsSheet(state, onDismiss)
         Sheet.TRANSCRIPT -> TranscriptSheet(state, onDismiss)
+        Sheet.SUBTITLE_FILE -> ExternalCaptionSheet(state, onDismiss)
         Sheet.AUDIO -> AudioTrackSheet(state, onDismiss)
         Sheet.EQ -> EqualizerSheet(onDismiss)
         Sheet.COMMENTS -> comments?.let { CommentsSheet(it, onSeek = { ms -> Graph.player.seekTo(ms) }, onDismiss = onDismiss) }
@@ -338,6 +339,7 @@ private fun VideoSurface(
                     view.tag = markers.toList()
                     view.setExtraAdGroupMarkers(markers, BooleanArray(markers.size))
                 }
+                view.subtitleView?.visibility = if (state.externalCaptionName != null) android.view.View.GONE else android.view.View.VISIBLE
                 view.subtitleView?.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * settings.captionScale)
                 view.setFullscreenButtonClickListener { onFullscreen() }
                 if (view.player == null) view.player = Graph.player.sessionPlayer
@@ -355,6 +357,7 @@ private fun VideoSurface(
                 }
             }
         }
+        ExternalCaptionOverlay(state, settings.captionScale)
         GestureOverlay(feedback, Modifier.fillMaxSize())
         if (showControls && !(state.restored && !state.loading && state.error == null)) {
             ProPlayerControls(

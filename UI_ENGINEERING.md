@@ -252,3 +252,60 @@ compatibility, fallback enums, cancellation, and scoped/private speed selection.
 preview/cancel/confirm, explicit speed toggle and actual offline timestamp seeks.
 These deterministic offline gates do not certify live provider caption availability,
 private YouTube account behavior or physical Symphony OEM background behavior.
+
+## Offline / personal library and Music upgrade
+
+The bottom bar stays at five destinations: Home, Shorts, Music, Downloads, You.
+Subscriptions remain functional via You (pill and grouped row), not a sixth cramped
+phone tab or extra Home action. Music uses the existing YouTube `music_songs`
+extractor filter, exact submitted query, shared paged loading/retry and real player
+queues. Song opens prefer actual audio streams; normal video opens leave Music's
+audio-first mode. Global block/watched filters also apply to Play songs. Offline
+audio opens Downloads with its Audio filter preselected. No official affiliation,
+Premium access, rights bypass or private Music-library certification is claimed.
+
+You → Personal tools adds read-only SAF device media, rule-based smart playlists,
+measured playback totals and storage review. File/folder grants are user selected;
+no broad media/storage read permission or background scan is added. Folder scans
+are interruptible, bounded (depth 12, 500 folders, 10,000 visited documents, 1,000
+media files) and commit only after a successful full scan. Index cap is 2,000 files
+and 20 roots. Rescan is explicit; forget removes only index entries, not files.
+Restored local URIs may require reselection on another device. Device playback uses
+DefaultDataSource content URIs, queue navigation, private-safe resume positions,
+existing MediaSession/background controls and explicit missing-permission errors.
+
+External captions are bounded UTF-8 SRT/VTT parsed with the existing caption parser,
+kept in memory only for the current video, rendered in a high-contrast overlay in
+normal/fullscreen/PiP surfaces. Native captions are hidden while that overlay is
+active. Offset is ±60 s in 500 ms steps, positive = later. Source text/timing resets
+on video change. No caption file is executed or uploaded.
+
+Smart rules operate dynamically over liked/Watch later/local-playlist/completed-
+download metadata. Creator contains, minimum duration, not-in-device-history and
+downloaded-only predicates do not copy/mutate source collections or download files.
+Rules are local (50 cap), hidden in incognito; completed downloads play locally,
+including subsequent queue items where an offline record is available.
+
+ListeningClock uses monotonic elapsed playback sampling, never seek position,
+video duration or speed multiplication. Pauses/buffering, >2 s process gaps,
+incognito and disabled device history/recording are excluded. Daily video/audio
+totals flush at 10 s or pause/stop, retain 90 days, and are clearable independently
+of history. No old history is reinterpreted as measured playback. Sub-second sample
+loss on transitions/crash is preferable to invented watch time.
+
+Storage manager queries completed download sizes (up to 500 per view), previews
+selection and requires confirmation. Active/playing/shared-with-unselected URI
+files are protected; refused deletion keeps the record and reports partial results.
+It never deletes arbitrary user-selected device folders. Playback-cache cleanup
+uses MediaCache's API after explicit stop confirmation, never recursive cacheDir
+removal; image/update/login/library data are outside its scope.
+
+PersonalLibraryUpgradeTest adds pure rule/timing/clock/date/backup tests. API30/34
+CollectionUpgradeGateTest covers music-filter dispatch + real PCM audio decoding,
+local content-URI playback/resume, external offset controls, measured time/privacy,
+dynamic rules, and storage preview/cancel/delete preservation. Guest navigation
+checks both Music and Downloads bottom targets. music-tone.wav is a small generated
+CC0 fixture, not third-party music. These offline tests cannot establish live
+upstream availability, paid rights, authenticated private behavior or physical
+Symphony background reliability. Existing signed-upgrade/visual/foreground gates
+remain unchanged and mandatory.

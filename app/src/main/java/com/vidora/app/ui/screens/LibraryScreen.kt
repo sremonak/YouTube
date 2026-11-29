@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import com.vidora.app.ui.icons.VideoLibrary
 import com.vidora.app.ui.icons.Visibility
 import com.vidora.app.ui.icons.VisibilityOff
 import kotlinx.coroutines.launch
@@ -133,6 +134,7 @@ fun LibraryScreen(nav: NavHostController, actions: VideoActions) {
                 val downloads by Graph.downloads.items.collectAsStateWithLifecycle()
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     item { YouPill(Icons.Rounded.Download, "Downloads${if (downloads.isNotEmpty()) " · ${downloads.size}" else ""}") { nav.navigate(Routes.DOWNLOADS) } }
+                    item { YouPill(Icons.Rounded.Subscriptions, "Subscriptions") { nav.navigate(Routes.SUBS) } }
                     item { YouPill(Icons.Rounded.History, "History") { nav.navigate(Routes.list("history")) } }
                     item { YouPill(Icons.Rounded.Settings, "Settings") { nav.navigate(Routes.SETTINGS) } }
                     if (session != null) {
@@ -197,6 +199,14 @@ fun LibraryScreen(nav: NavHostController, actions: VideoActions) {
                         LibraryRow(Icons.Rounded.WatchLater, "Watch later", "${library.watchLater.size} videos") { nav.navigate(Routes.list("later")) }
                         LibraryRow(Icons.Rounded.Subscriptions, "Subscriptions", "${library.subscriptions.size} channels") { nav.navigate(Routes.SUBS) }
                     }
+                }
+            }
+            item {
+                LibraryGroup("Personal tools") {
+                    LibraryRow(Icons.Rounded.VideoLibrary, "On this device", "Chosen audio/video files and folders") { nav.navigate(Routes.DEVICE_MEDIA) }
+                    LibraryRow(Icons.Rounded.AutoAwesome, "Smart playlists", "Rules that update from your saved library") { nav.navigate(Routes.SMART_PLAYLISTS) }
+                    LibraryRow(Icons.Rounded.History, "Watch & listening time", "Measured daily playback totals") { nav.navigate(Routes.LISTENING) }
+                    LibraryRow(Icons.Rounded.Settings, "Storage manager", "Review downloads and playback cache") { nav.navigate(Routes.STORAGE) }
                 }
             }
             if (session != null) {

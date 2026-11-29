@@ -42,7 +42,7 @@ class CollectionUpgradeGateTest {
         originalSettings = Graph.settings.flow.first()
         originalDownloads = Graph.downloads.items.value
         Graph.settings.update { it.copy(incognito = false, autoRegionByIp = false, autoUpdateCheck = false,
-            sponsorBlock = false, prefetchNext = false, persistQueue = false, saveHistory = false, saveSearchHistory = true, shortsFit = false, glassUi = false) }
+            sponsorBlock = false, stableVolume = false, prefetchNext = false, persistQueue = false, saveHistory = false, saveSearchHistory = true, shortsFit = false, glassUi = false) }
         instrumentation.runOnMainSync { Graph.player.stop() }
         Graph.library.importJson("{}")
         originalDownloads.forEach { Graph.downloads.remove(it.id) }
@@ -403,5 +403,148 @@ class CollectionUpgradeGateTest {
         instrumentation.runOnMainSync {
             assertTrue("Timestamp seeks the actual player", Graph.player.exoPlayer.currentPosition in 12345..15500)
         }
+    }
+
+    @Test fun musicSearchUsesMusicSongsAndActuallyPlaysAudioWithAQueue() {
+        val requested = java.util.concurrent.CopyOnWriteArrayList<Pair<String, SearchFilter>>()
+        Graph.discoveryOverride = DiscoveryRepository(youtubeSearch = { query, filter ->
+            requested += query to filter
+            PageResult(listOf(Entry.Video(alpha), Entry.Video(beta)))
+        }, peerSearch = { error("Music must use YouTube") }, commonsSearch = { error("Music must use YouTube") })
+        val tone = File(context.cacheDir, "music-tone.wav")
+        instrumentation.context.assets.open("music-tone.wav").use { input -> tone.outputStream().use { input.copyTo(it) } }
+        Graph.streamOverride = { url -> StreamDetails(if (url == alpha.url) alpha else beta, "Generated audio fixture", -1, -1,
+            emptyList(), listOf(AudioOption(tone.toURI().toString(), 999, 128, "audio/wav", "wav", "pcm", null, tone.length())),
+            null, null, emptyList(), emptyList(), emptyList(), null) }
+        screen { MusicScreen(it, actions) }
+        compose.waitUntil(5000) { compose.onAllNodesWithText(alpha.title).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Search YouTube songs or artists").performTextReplacement("piano fixture music")
+        compose.onNodeWithText("Search YouTube songs or artists").performImeAction()
+        compose.waitUntil(5000) { requested.any { it.first == "piano fixture music" } }
+        assertTrue(requested.all { it.second == SearchFilter.MUSIC })
+        compose.waitUntil(5000) { compose.onAllNodesWithText(alpha.title).fetchSemanticsNodes().isNotEmpty() }
+        snapshot("personal-music")
+        compose.onNodeWithText("Play songs").performClick()
+        compose.waitUntil(10000) { Graph.player.state.value.isPlaying && Graph.player.state.value.audio != null }
+        instrumentation.runOnMainSync {
+            assertTrue(Graph.player.state.value.audioOnly)
+            assertNotNull("The real player selected an audio decoder", Graph.player.exoPlayer.audioFormat)
+            assertEquals(2, Graph.player.state.value.queue.size)
+            Graph.player.playNext()
+        }
+        compose.waitUntil(10000) { Graph.player.state.value.current?.url == beta.url && Graph.player.state.value.isPlaying }
+        assertNull(Graph.player.state.value.error)
+    }
+
+    @Test fun chosenDeviceFilePlaysResumesAndForgettingNeverDeletesTheSource() {
+        val file = File(context.cacheDir, "collection-long.mp4")
+        val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".files", file)
+        val entry = DeviceMediaFiles.single(context, uri)
+        Graph.library.addDeviceMedia(listOf(entry))
+        screen { DeviceLibraryScreen(it) }
+        compose.onNodeWithText("Search device media").performTextReplacement("collection")
+        compose.onNodeWithText(entry.name).assertExists()
+        snapshot("personal-device-media")
+        compose.onNodeWithText(entry.name).performClick()
+        compose.waitUntil(10000) { Graph.player.state.value.localFile && Graph.player.state.value.isPlaying }
+        instrumentation.runOnMainSync { Graph.player.seekTo(12345); Graph.player.stop() }
+        assertTrue(Graph.library.data.value.devicePositions.single().positionMs >= 12345)
+        instrumentation.runOnMainSync { Graph.player.play(entry.video) }
+        compose.waitUntil(10000) { Graph.player.state.value.isPlaying }
+        instrumentation.runOnMainSync { assertTrue(Graph.player.exoPlayer.currentPosition >= 12345) }
+        Graph.library.removeDeviceMedia(entry.uri)
+        assertTrue(file.exists())
+        assertTrue(Graph.library.data.value.deviceMedia.isEmpty())
+    }
+
+    @Test fun subtitleFileControlsChangeRealTimingAndClearOnTheNextVideo() {
+        instrumentation.runOnMainSync { Graph.player.play(alpha) }
+        compose.waitUntil(10000) { Graph.player.state.value.details != null }
+        val cues = TranscriptParser.parse("WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nA real timed line")
+        instrumentation.runOnMainSync { Graph.player.setExternalCaptions("Fixture subtitles.srt", cues) }
+        screen {
+            val state by Graph.player.state.collectAsStateForGate()
+            ExternalCaptionSheet(state, {})
+        }
+        compose.onNodeWithText("+500 ms").performClick()
+        assertEquals(500L, Graph.player.state.value.externalCaptionOffsetMs)
+        compose.onNodeWithText("−500 ms").performClick()
+        assertEquals(0L, Graph.player.state.value.externalCaptionOffsetMs)
+        compose.onNodeWithText("+500 ms").performClick()
+        compose.onNodeWithText("Reset").performClick()
+        assertEquals(0L, Graph.player.state.value.externalCaptionOffsetMs)
+        snapshot("personal-subtitle-timing")
+        instrumentation.runOnMainSync { Graph.player.play(beta) }
+        assertNull(Graph.player.state.value.externalCaptionName)
+        assertTrue(Graph.player.state.value.externalCaptionCues.isEmpty())
+    }
+
+    @Test fun statisticsMeasureActualPlaybackAndPrivatePlaybackDoesNotChangeTotals() {
+        runBlocking { Graph.settings.update { it.copy(saveHistory = true) } }
+        val file = File(context.cacheDir, "collection-long.mp4")
+        val local = VideoItem("content://fixture/statistics", "Measured local playback", platform = "Device")
+        instrumentation.runOnMainSync { Graph.player.playLocal(local, android.net.Uri.fromFile(file), false) }
+        compose.waitUntil(10000) { Graph.player.state.value.isPlaying }
+        val start = android.os.SystemClock.elapsedRealtime()
+        compose.waitUntil(5000) { android.os.SystemClock.elapsedRealtime() - start >= 2200 }
+        instrumentation.runOnMainSync { Graph.player.togglePlay() }
+        val recorded = Graph.library.data.value.listeningDays.sumOf { it.videoMs + it.audioMs }
+        assertTrue("Measured elapsed playback was flushed", recorded in 500..7000)
+        screen { ListeningDashboardScreen(it) }
+        snapshot("personal-listening-totals")
+        runBlocking { Graph.settings.update { it.copy(incognito = true) } }
+        compose.waitForIdle()
+        instrumentation.runOnMainSync { Graph.player.togglePlay() }
+        val privateStart = android.os.SystemClock.elapsedRealtime()
+        compose.waitUntil(5000) { android.os.SystemClock.elapsedRealtime() - privateStart >= 1200 }
+        instrumentation.runOnMainSync { Graph.player.togglePlay() }
+        assertEquals(recorded, Graph.library.data.value.listeningDays.sumOf { it.videoMs + it.audioMs })
+        runBlocking { Graph.settings.update { it.copy(incognito = false) } }
+        compose.onNodeWithText("Clear playback statistics").performScrollTo().performClick()
+        compose.onNodeWithText("Cancel").performClick()
+        assertFalse(Graph.library.data.value.listeningDays.isEmpty())
+        compose.onNodeWithText("Clear playback statistics").performClick()
+        compose.onNodeWithText("Clear totals").performClick()
+        assertTrue(Graph.library.data.value.listeningDays.isEmpty())
+        assertTrue(Graph.library.data.value.history.isNotEmpty())
+    }
+
+    @Test fun smartPlaylistRuleDialogCreatesLiveMatchesWithoutCopyingSavedVideos() {
+        Graph.library.toggleFavorite(alpha); Graph.library.toggleFavorite(beta)
+        screen { SmartPlaylistsScreen(it) }
+        compose.onNodeWithText("Create rule").performClick()
+        compose.onNodeWithText("Rule name").performTextReplacement("Long lessons")
+        compose.onNodeWithText("Minimum minutes (0–600)").performTextReplacement("5")
+        compose.onNodeWithText("Save rule").performClick()
+        compose.waitUntil(5000) { compose.onAllNodesWithText(beta.title).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(alpha.title).assertDoesNotExist()
+        assertTrue(Graph.library.data.value.playlists.isEmpty())
+        snapshot("personal-smart-playlist")
+        Graph.library.toggleFavorite(beta)
+        compose.waitUntil(5000) { compose.onAllNodesWithText(beta.title).fetchSemanticsNodes().isEmpty() }
+        assertEquals(1, Graph.library.data.value.smartPlaylists.size)
+    }
+
+    @Test fun storagePreviewCancelAndDeleteKeepUnselectedFilesAndActiveDownloads() {
+        val first = File(context.cacheDir, "managed-a.mp4").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val second = File(context.cacheDir, "managed-b.mp4").apply { writeBytes(byteArrayOf(4, 5)) }
+        fun record(id: String, file: File, video: VideoItem) = DownloadRecord(id, video, DownloadKind.VIDEO, qualityLabel = "Fixture", fileName = file.name,
+            status = DownloadStatus.COMPLETED, uri = file.toURI().toString())
+        Graph.downloads.upsert(record("managed-a", first, alpha.copy(title = "Managed A")))
+        Graph.downloads.upsert(record("managed-b", second, beta.copy(title = "Managed B")))
+        Graph.downloads.upsert(record("active-kept", second, gamma).copy(status = DownloadStatus.RUNNING))
+        screen { StorageManagerScreen(it) }
+        compose.waitUntil(5000) { compose.onAllNodesWithText("Managed A").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Managed A").performClick()
+        compose.onNodeWithText("Review deletion (1)").performClick()
+        snapshot("personal-storage-preview")
+        compose.onNodeWithText("Cancel").performClick()
+        assertTrue(first.exists()); assertTrue(second.exists())
+        compose.onNodeWithText("Review deletion (1)").performClick()
+        compose.onNodeWithText("Delete files").performClick()
+        compose.waitUntil(5000) { Graph.downloads.get("managed-a") == null }
+        assertFalse(first.exists()); assertTrue(second.exists())
+        assertNotNull(Graph.downloads.get("managed-b")); assertNotNull(Graph.downloads.get("active-kept"))
+        assertFalse(Storage.deleteChecked(context, record("denied", first, alpha).copy(uri = "content://invalid.provider/missing")))
     }
 }

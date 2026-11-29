@@ -53,4 +53,5 @@
     <string name="subscribe">Subscribe</string>
     <string name="subscribed">Subscribed</string>
     <string name="playback_starting">Preparing playback…</string>
+    <string name="nav_music">Music</string>
 </resources>

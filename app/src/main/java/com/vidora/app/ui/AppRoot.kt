@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
+import com.vidora.app.ui.icons.LibraryMusic
 import com.vidora.app.ui.icons.Download
 import com.vidora.app.ui.icons.Home
 import com.vidora.app.ui.icons.Subscriptions
@@ -51,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import androidx.navigation.NavHostController
@@ -90,6 +92,12 @@ object Routes {
     const val HOME = "home"
     const val SUBS = "subscriptions"
     const val DOWNLOADS = "downloads"
+    const val MUSIC = "music"
+    const val MUSIC_DOWNLOADS = "music-downloads"
+    const val DEVICE_MEDIA = "device-media"
+    const val SMART_PLAYLISTS = "smart-playlists"
+    const val LISTENING = "listening"
+    const val STORAGE = "storage"
     const val LIBRARY = "library"
     const val SEARCH = "search?q={q}"
     const val PUBLIC_SEARCH = "publicsearch?q={q}"
@@ -121,7 +129,7 @@ private data class TopDest(val route: String, @androidx.annotation.StringRes val
 private val topDestinations = listOf(
     TopDest(Routes.HOME, R.string.nav_home, Icons.Outlined.Home, Icons.Rounded.Home),
     TopDest(Routes.SHORTS, R.string.nav_shorts, Icons.Outlined.SlowMotionVideo, Icons.Rounded.SlowMotionVideo),
-    TopDest(Routes.SUBS, R.string.nav_subscriptions, Icons.Outlined.Subscriptions, Icons.Rounded.Subscriptions),
+    TopDest(Routes.MUSIC, R.string.nav_music, Icons.Rounded.LibraryMusic, Icons.Rounded.LibraryMusic),
     TopDest(Routes.DOWNLOADS, R.string.nav_downloads, Icons.Rounded.Download, Icons.Rounded.Download),
     TopDest(Routes.LIBRARY, R.string.nav_you, Icons.Outlined.AccountCircle, Icons.Rounded.AccountCircle),
 )
@@ -237,6 +245,12 @@ fun AppRoot(activity: MainActivity, settings: AppSettings) {
                 ) {
                 NavHost(nav, startDestination = Routes.HOME, modifier = Modifier.fillMaxSize()) {
                     composable(Routes.HOME) { HomeScreen(nav, actions, settings) }
+                    composable(Routes.MUSIC) { com.vidora.app.ui.screens.MusicScreen(nav, actions) }
+                    composable(Routes.MUSIC_DOWNLOADS) { DownloadsScreen(nav, initialAudio = true) }
+                    composable(Routes.DEVICE_MEDIA) { com.vidora.app.ui.screens.DeviceLibraryScreen(nav) }
+                    composable(Routes.SMART_PLAYLISTS) { com.vidora.app.ui.screens.SmartPlaylistsScreen(nav) }
+                    composable(Routes.LISTENING) { com.vidora.app.ui.screens.ListeningDashboardScreen(nav) }
+                    composable(Routes.STORAGE) { com.vidora.app.ui.screens.StorageManagerScreen(nav) }
                     composable(Routes.SUBS) { SubscriptionsScreen(nav, actions) }
                     composable(Routes.DOWNLOADS) { DownloadsScreen(nav) }
                     composable(Routes.LIBRARY) { LibraryScreen(nav, actions) }
@@ -310,6 +324,7 @@ fun AppRoot(activity: MainActivity, settings: AppSettings) {
                         topDestinations.forEach { d ->
                             val selected = route == d.route
                             NavigationBarItem(
+                                modifier = Modifier.testTag("nav-${d.route}"),
                                 selected = selected,
                                 onClick = { if (route == d.route) TabReselect.events.tryEmit(d.route) else nav.navigateTop(d.route) },
                                 icon = { NavIcon(d, selected, if (d.route == Routes.DOWNLOADS) activeDownloads else 0) },
