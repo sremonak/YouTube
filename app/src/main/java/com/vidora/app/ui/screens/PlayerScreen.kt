@@ -670,9 +670,9 @@ private fun QualitySheet(state: PlayerUiState, onDismiss: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SpeedSheet(current: Float, onDismiss: () -> Unit) {
-    val library by Graph.library.data.collectAsState()
-    val settings by Graph.settingsState.collectAsState()
-    val player by Graph.player.state.collectAsState()
+    val library by Graph.library.data.collectAsStateWithLifecycle()
+    val settings by Graph.settingsState.collectAsStateWithLifecycle()
+    val player by Graph.player.state.collectAsStateWithLifecycle()
     val url = player.current?.url
     val remembered = !settings.incognito && com.vidora.app.data.VideoSpeedMemory.saved(library.videoSpeeds, url) != null
     val speeds = listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f)
