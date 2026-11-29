@@ -156,12 +156,15 @@ class CollectionUpgradeGateTest {
         Graph.downloads.upsert(record("fixture-failed", DownloadStatus.FAILED))
         screen { DownloadsScreen(it) }
         compose.onNodeWithText("Search downloads").performTextReplacement("fixture-active")
+        compose.onNodeWithText("Search downloads").performImeAction()
         compose.onNodeWithTag("download-details-fixture-active", useUnmergedTree = true).assertWidthIsAtLeast(140.dp)
         snapshot("upgrade-downloads")
+        compose.onNodeWithContentDescription("Download options").performClick()
         compose.onNodeWithText("Batch actions").performClick()
         compose.onNodeWithText("Cancel matching active").performClick()
         compose.onNodeWithText("Keep downloading").performClick()
         assertEquals(DownloadStatus.QUEUED, Graph.downloads.get("fixture-active")!!.status)
+        compose.onNodeWithContentDescription("Download options").performClick()
         compose.onNodeWithText("Batch actions").performClick()
         compose.onNodeWithText("Cancel matching active").performClick()
         compose.onNodeWithText("Cancel downloads").performClick()
@@ -171,8 +174,10 @@ class CollectionUpgradeGateTest {
         Downloads.cancel(context, "fixture-completed")
         assertEquals(DownloadStatus.COMPLETED, Graph.downloads.get("fixture-completed")!!.status)
         compose.onNodeWithText("Reset filters").performClick()
+        compose.onNodeWithContentDescription("Download options").performClick()
         compose.onNodeWithText("All statuses").performClick()
         compose.onNodeWithText("Completed").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.onNodeWithText("Audio · 720p · ${com.vidora.app.util.Format.bytes(1024)}").assertExists()
     }
 
@@ -421,13 +426,13 @@ class CollectionUpgradeGateTest {
             null, null, emptyList(), emptyList(), emptyList(), null) }
         screen { MusicScreen(it, actions) }
         compose.waitUntil(5000) { compose.onAllNodesWithText(firstSong.title).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Search YouTube songs or artists").performTextReplacement("piano fixture music")
-        compose.onNodeWithText("Search YouTube songs or artists").performImeAction()
+        compose.onNodeWithTag("music-search").performTextReplacement("piano fixture music")
+        compose.onNodeWithTag("music-search").performImeAction()
         compose.waitUntil(5000) { requested.any { it.first == "piano fixture music" } }
         assertTrue(requested.all { it.second == SearchFilter.MUSIC })
         compose.waitUntil(5000) { compose.onAllNodesWithText(firstSong.title).fetchSemanticsNodes().isNotEmpty() }
         snapshot("personal-music")
-        compose.onNodeWithText("Play songs").performClick()
+        compose.onNodeWithContentDescription("Play songs").performClick()
         compose.waitUntil(10000) { Graph.player.state.value.error != null || (Graph.player.state.value.isPlaying && Graph.player.state.value.audio != null) }
         assertNull("Music playback error", Graph.player.state.value.error)
         instrumentation.runOnMainSync {

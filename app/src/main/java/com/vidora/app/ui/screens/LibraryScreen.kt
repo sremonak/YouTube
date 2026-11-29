@@ -203,6 +203,7 @@ fun LibraryScreen(nav: NavHostController, actions: VideoActions) {
             }
             item {
                 LibraryGroup("Personal tools") {
+                    LibraryRow(Icons.Rounded.Settings, "Offline tools", "Create, inspect & organise · no paid service") { nav.navigate(Routes.TOOLS) }
                     LibraryRow(Icons.Rounded.VideoLibrary, "Listening hub", "Podcasts, schedules, audio profiles, queues & backups") { nav.navigate(Routes.LISTENING_HUB) }
                     LibraryRow(Icons.Rounded.VideoLibrary, "On this device", "Chosen audio/video files and folders") { nav.navigate(Routes.DEVICE_MEDIA) }
                     LibraryRow(Icons.Rounded.AutoAwesome, "Smart playlists", "Rules that update from your saved library") { nav.navigate(Routes.SMART_PLAYLISTS) }

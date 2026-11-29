@@ -89,6 +89,13 @@ import com.vidora.app.ui.screens.SubscriptionsScreen
 import com.vidora.app.ui.screens.VideoListScreen
 
 object Routes {
+    const val TOOLS = "offline-tools"
+    const val PROMPTER = "teleprompter"
+    const val INSPECTOR = "media-inspector"
+    const val JOURNAL = "video-journal"
+    const val CITATION = "source-citation"
+    const val LICENCES = "licence-register"
+    const val BUDGET = "production-budget"
     const val LISTENING_HUB = "listening-hub"
     const val PODCASTS = "podcasts"
     const val SCHEDULER = "download-scheduler"
@@ -257,6 +264,13 @@ fun AppRoot(activity: MainActivity, settings: AppSettings) {
                     composable(Routes.AUDIO_PROFILES) { com.vidora.app.ui.screens.AudioProfilesScreen(nav) }
                     composable(Routes.SAVED_QUEUES) { com.vidora.app.ui.screens.SavedQueuesScreen(nav) }
                     composable(Routes.SNAPSHOTS) { com.vidora.app.ui.screens.SnapshotsScreen(nav) }
+                    composable(Routes.TOOLS) { com.vidora.app.ui.screens.OfflineToolsScreen(nav) }
+                    composable(Routes.PROMPTER) { com.vidora.app.ui.screens.TeleprompterScreen(nav) }
+                    composable(Routes.INSPECTOR) { com.vidora.app.ui.screens.MediaInspectorScreen(nav) }
+                    composable(Routes.JOURNAL) { com.vidora.app.ui.screens.VideoJournalScreen(nav) }
+                    composable(Routes.CITATION) { com.vidora.app.ui.screens.CitationScreen(nav) }
+                    composable(Routes.LICENCES) { com.vidora.app.ui.screens.LicenceRegisterScreen(nav) }
+                    composable(Routes.BUDGET) { com.vidora.app.ui.screens.ProductionBudgetScreen(nav) }
                     composable(Routes.MUSIC) { com.vidora.app.ui.screens.MusicScreen(nav, actions) }
                     composable(Routes.MUSIC_DOWNLOADS) { DownloadsScreen(nav, initialAudio = true) }
                     composable(Routes.DEVICE_MEDIA) { com.vidora.app.ui.screens.DeviceLibraryScreen(nav) }
