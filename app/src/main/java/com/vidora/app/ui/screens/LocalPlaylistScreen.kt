@@ -90,7 +90,7 @@ fun LocalPlaylistScreen(nav: NavHostController, actions: VideoActions, id: Strin
             title = { Text(playlist.name, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
             navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
             actions = {
-                ChoiceMenu("Playlist tools", listOf("Rename", "Share playlist", "Download all", "Duplicate playlist", "Apply sort to playlist", "Delete playlist")) {
+                ChoiceMenu("Playlist tools", listOf("Rename", "Share playlist", "Download all", "Duplicate playlist", "Apply sort to playlist", "Delete playlist", if (playlist.pinned) "Unpin from Quick access" else "Pin to Quick access")) {
                     when (it) {
                         0 -> renaming = true
                         1 -> {
@@ -101,11 +101,13 @@ fun LocalPlaylistScreen(nav: NavHostController, actions: VideoActions, id: Strin
                         3 -> duplicating = true
                         4 -> { Graph.library.reorderPlaylist(id, order); order = CollectionOrder.SAVED }
                         5 -> deleting = true
+                        6 -> Graph.library.togglePlaylistPin(id)
                     }
                 }
             },
             colors = com.vidora.app.ui.theme.glassBarColors()
         )
+        PlaylistFileControls(nav, playlist)
         CollectionControls(query, { query = it }, order, { order = it }, length, { length = it }, visible.size)
         if (visible.isNotEmpty()) Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Button(onClick = { Graph.player.play(visible.first(), visible); nav.navigate(Routes.PLAYER) }) {

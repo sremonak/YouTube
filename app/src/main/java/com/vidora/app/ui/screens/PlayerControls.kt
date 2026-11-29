@@ -482,6 +482,8 @@ internal fun PlayerSettingsSheet(state: PlayerUiState, openSheet: (Sheet) -> Uni
             SettingRow(Icons.Rounded.HighQuality, "Quality", state.qualityLabel) { go(Sheet.QUALITY) }
             SettingRow(Icons.Rounded.Speed, "Playback speed", if (state.speed == 1f) "Normal" else "${trimSpeedLabel(state.speed)}×") { go(Sheet.SPEED) }
             SettingRow(Icons.Rounded.ClosedCaption, "Captions", state.subtitle?.label ?: "Off") { go(Sheet.CAPTIONS) }
+            SettingRow(Icons.Rounded.ClosedCaption, "Search transcript", "Available caption tracks") { go(Sheet.TRANSCRIPT) }
+            SettingRow(Icons.Rounded.ClosedCaption, "Subtitle file & timing", state.externalCaptionName ?: "Open SRT / VTT") { go(Sheet.SUBTITLE_FILE) }
             if (details != null && details.audioTracks.size > 1) {
                 SettingRow(Icons.Rounded.Translate, "Audio track", details.audioTracks.firstOrNull { it.id == state.audioTrackId }?.name ?: "Default") { go(Sheet.AUDIO) }
             }
@@ -492,6 +494,7 @@ internal fun PlayerSettingsSheet(state: PlayerUiState, openSheet: (Sheet) -> Uni
                 else -> "Off"
             }) { go(Sheet.SLEEP) }
             SettingRow(Icons.Rounded.GraphicEq, "Equalizer & volume boost", if (settings.eqEnabled) "On" else "Off") { go(Sheet.EQ) }
+            SettingRow(Icons.Rounded.Repeat, "A–B repeat", if (state.sectionEndMs >= 0) "On" else "Practice a section") { go(Sheet.SECTION) }
             SettingRow(Icons.Rounded.Bedtime, "Saved moments", "Timestamp bookmarks") { go(Sheet.BOOKMARKS) }
             SettingRow(Icons.AutoMirrored.Rounded.QueueMusic, "Queue", "${state.queue.size}") { go(Sheet.QUEUE) }
             ToggleRow(if (state.loop) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, "Loop video", state.loop) { Graph.player.toggleLoop() }

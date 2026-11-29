@@ -71,6 +71,8 @@ fun SearchScreen(nav: NavHostController, actions: VideoActions, initialQuery: St
     val focus = LocalFocusManager.current
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
+    var saveSearch by remember { mutableStateOf(false) }
+    var showSaved by remember { mutableStateOf(false) }
     var confirmSearchClear by remember { mutableStateOf(false) }
     var text by rememberSaveable { mutableStateOf(initialQuery) }
     var submitted by rememberSaveable { mutableStateOf(initialQuery) }
@@ -123,7 +125,7 @@ fun SearchScreen(nav: NavHostController, actions: VideoActions, initialQuery: St
     fun startVoice() {
         val intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)
-            .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Search Vidora")
+            .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Search Orvixa")
         runCatching { voice.launch(intent) }
             .onFailure { android.widget.Toast.makeText(context, "Voice search isn't available on this device", android.widget.Toast.LENGTH_SHORT).show() }
     }
@@ -158,6 +160,10 @@ fun SearchScreen(nav: NavHostController, actions: VideoActions, initialQuery: St
                 ),
                 modifier = Modifier.weight(1f).padding(end = 8.dp).focusRequester(focusRequester)
             )
+        }
+        if (!privateMode) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End) {
+            androidx.compose.material3.TextButton(onClick = { showSaved = true }) { Text("Saved searches (${library.savedSearches.size})") }
+            if (!editing && submitted.isNotBlank()) androidx.compose.material3.TextButton(onClick = { saveSearch = true }) { Text("Save search") }
         }
         if (!editing) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -202,9 +208,32 @@ fun SearchScreen(nav: NavHostController, actions: VideoActions, initialQuery: St
             )
         }
     }
+    if (saveSearch && !privateMode) com.vidora.app.ui.components.NameDialog("Save search", submitted.take(80), "Save", { saveSearch = false }) { name ->
+        if (Graph.settingsState.value.incognito.not()) Graph.library.saveSearch(com.vidora.app.data.SavedSearch(
+            java.util.UUID.randomUUID().toString(), name, submitted, source.name, filter.name, durationF.name, dateF.name, hideLive))
+        saveSearch = false
+    }
+    if (showSaved && !privateMode) com.vidora.app.ui.theme.GlassBottomSheet(onDismissRequest = { showSaved = false }) {
+        com.vidora.app.ui.theme.SheetHeading("Saved searches", "Query, provider and filters · stored only on this device")
+        LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 24.dp)) {
+            if (library.savedSearches.isEmpty()) item { Text("No saved searches yet. Run a search, then choose Save search.", Modifier.padding(24.dp)) }
+            items(library.savedSearches, key = { it.id }) { saved ->
+                androidx.compose.material3.ListItem(
+                    headlineContent = { Text(saved.label) },
+                    supportingContent = { Text("${saved.query} · ${saved.resolvedSource.label} · ${saved.resolvedFilter.label} · ${saved.resolvedDuration.label} · ${saved.resolvedDate.label}${if (saved.hideLive) " · Hide live" else ""}") },
+                    trailingContent = { IconButton(onClick = { if (!Graph.settingsState.value.incognito) Graph.library.removeSavedSearch(saved.id) }) { Icon(Icons.Rounded.Close, "Delete saved search") } },
+                    modifier = Modifier.clickable {
+                        if (!Graph.settingsState.value.incognito) {
+                            source = saved.resolvedSource; filter = saved.resolvedFilter; durationF = saved.resolvedDuration
+                            dateF = saved.resolvedDate; hideLive = saved.hideLive; submit(saved.query); showSaved = false
+                        }
+                    })
+            }
+        }
+    }
     if (confirmSearchClear) com.vidora.app.ui.theme.GlassAlertDialog(
         onDismissRequest = { confirmSearchClear = false }, title = { Text("Clear search history?") },
-        text = { Text("Removes saved searches on this device only. Watch history and your YouTube account are not changed.") },
+        text = { Text("Removes automatic search history on this device only. Saved searches, watch history and your YouTube account are not changed.") },
         confirmButton = { androidx.compose.material3.TextButton(onClick = { Graph.library.clearSearchHistory(); confirmSearchClear = false }) { Text("Clear") } },
         dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmSearchClear = false }) { Text("Cancel") } })
 

@@ -28,6 +28,16 @@ data class LibraryData(
     val playlists: List<LocalPlaylist> = emptyList(),
     val groups: List<SubscriptionGroup> = emptyList(),
     val bookmarks: List<PlaybackBookmark> = emptyList(),
+    val savedSearches: List<SavedSearch> = emptyList(),
+    val videoSpeeds: List<VideoSpeed> = emptyList(),
+    val deviceMedia: List<DeviceMedia> = emptyList(),
+    val deviceFolders: List<String> = emptyList(),
+    val devicePositions: List<DevicePosition> = emptyList(),
+    val smartPlaylists: List<SmartPlaylist> = emptyList(),
+    val listeningDays: List<ListeningDay> = emptyList(),
+    val listeningEnabled: Boolean = true,
+    val podcasts: List<PodcastSubscription> = emptyList(),
+    val savedQueues: List<SavedQueue> = emptyList(),
 )
 
 /** Explicit local timestamp, independent of resume/history measurements. Included in library backup. */
@@ -38,6 +48,7 @@ data class PlaybackBookmark(
     val positionMs: Long,
     val label: String,
     val createdAt: Long = System.currentTimeMillis(),
+    val note: String = "",
 )
 
 /** User-defined folder of subscribed channels (by channel URL). */
@@ -54,6 +65,7 @@ data class LocalPlaylist(
     val name: String,
     val videos: List<VideoItem> = emptyList(),
     val createdAt: Long = System.currentTimeMillis(),
+    val pinned: Boolean = false,
 ) {
     val thumbnail: String? get() = videos.firstOrNull()?.thumbnail
 }
@@ -144,6 +156,9 @@ class LibraryStore(context: Context, private val scope: CoroutineScope) {
     fun renameBookmark(id: String, label: String) = mutate { d -> d.copy(bookmarks = d.bookmarks.map {
         if (it.id == id) it.copy(label = label.trim().take(160).ifBlank { it.label }) else it
     }) }
+    fun updateBookmarkNote(id: String, note: String) = mutate { d -> d.copy(bookmarks = d.bookmarks.map {
+        if (it.id == id) it.copy(note = note.trim().take(4000)) else it
+    }) }
     fun removeBookmark(id: String) = mutate { d -> d.copy(bookmarks = d.bookmarks.filterNot { it.id == id }) }
 
     // subscriptions
@@ -178,6 +193,46 @@ class LibraryStore(context: Context, private val scope: CoroutineScope) {
     fun removeSearch(query: String) = mutate { d -> d.copy(searchHistory = d.searchHistory - query) }
     fun clearSearchHistory() = mutate { it.copy(searchHistory = emptyList()) }
 
+    fun saveSearch(search: SavedSearch) = mutate { d ->
+        if (search.query.isBlank()) d else d.copy(savedSearches = (listOf(search.copy(
+            query = search.query.trim().take(300), label = search.label.trim().take(80).ifBlank { search.query.take(80) }
+        )) + d.savedSearches.filterNot { it.id == search.id }).take(50))
+    }
+    fun removeSavedSearch(id: String) = mutate { d -> d.copy(savedSearches = d.savedSearches.filterNot { it.id == id }) }
+
+    fun rememberVideoSpeed(url: String, speed: Float) = mutate { d ->
+        if (url.isBlank() || !VideoSpeedMemory.valid(speed)) d else d.copy(videoSpeeds =
+            (listOf(VideoSpeed(url, speed)) + d.videoSpeeds.filterNot { it.url == url }).take(200))
+    }
+    fun forgetVideoSpeed(url: String) = mutate { d -> d.copy(videoSpeeds = d.videoSpeeds.filterNot { it.url == url }) }
+
+    fun addDeviceMedia(items: List<DeviceMedia>) = mutate { d ->
+        d.copy(deviceMedia = (items.filter { it.uri.startsWith("content://") } + d.deviceMedia).distinctBy { it.uri }.take(2000))
+    }
+    fun replaceDeviceFolder(folder: String, items: List<DeviceMedia>) = mutate { d -> d.copy(
+        deviceFolders = (d.deviceFolders + folder).distinct().take(20),
+        deviceMedia = (items + d.deviceMedia.filterNot { it.folder == folder }).distinctBy { it.uri }.take(2000)) }
+    fun forgetDeviceFolder(folder: String) = mutate { d -> d.copy(deviceFolders = d.deviceFolders - folder,
+        deviceMedia = d.deviceMedia.filterNot { it.folder == folder }) }
+    fun removeDeviceMedia(uri: String) = mutate { d -> d.copy(deviceMedia = d.deviceMedia.filterNot { it.uri == uri },
+        devicePositions = d.devicePositions.filterNot { it.uri == uri }) }
+    fun saveDevicePosition(uri: String, position: Long) = mutate { d -> d.copy(devicePositions =
+        (listOf(DevicePosition(uri, position.coerceAtLeast(0))) + d.devicePositions.filterNot { it.uri == uri }).take(2000)) }
+    fun saveSmartPlaylist(rule: SmartPlaylist) = mutate { d -> d.copy(smartPlaylists =
+        (listOf(rule.copy(name = rule.name.trim().take(80).ifBlank { "Smart playlist" }, creator = rule.creator.trim().take(200),
+            minimumMinutes = rule.minimumMinutes.coerceIn(0, 600))) + d.smartPlaylists.filterNot { it.id == rule.id }).take(50)) }
+    fun deleteSmartPlaylist(id: String) = mutate { d -> d.copy(smartPlaylists = d.smartPlaylists.filterNot { it.id == id }) }
+    fun setListeningEnabled(enabled: Boolean) = mutate { it.copy(listeningEnabled = enabled) }
+    fun clearListening() = mutate { it.copy(listeningDays = emptyList()) }
+    fun addListening(date: String, millis: Long, audio: Boolean) = mutate { d ->
+        if (!d.listeningEnabled || millis !in 1..30_000) d else {
+            val old = d.listeningDays.firstOrNull { it.date == date } ?: ListeningDay(date)
+            val updated = if (audio) old.copy(audioMs = (old.audioMs + millis).coerceAtMost(86_400_000))
+                else old.copy(videoMs = (old.videoMs + millis).coerceAtMost(86_400_000))
+            d.copy(listeningDays = (listOf(updated) + d.listeningDays.filterNot { it.date == date }).sortedByDescending { it.date }.take(90))
+        }
+    }
+
     // local playlists
     fun playlist(id: String): LocalPlaylist? = _data.value.playlists.firstOrNull { it.id == id }
 
@@ -190,6 +245,7 @@ class LibraryStore(context: Context, private val scope: CoroutineScope) {
     }
 
     fun renamePlaylist(id: String, name: String) = updatePlaylist(id) { it.copy(name = name.trim().ifBlank { it.name }) }
+    fun togglePlaylistPin(id: String) = updatePlaylist(id) { it.copy(pinned = !it.pinned) }
     fun deletePlaylist(id: String) = mutate { d -> d.copy(playlists = d.playlists.filter { it.id != id }) }
 
     fun addToPlaylist(id: String, videos: List<VideoItem>) = updatePlaylist(id) { p ->
@@ -226,6 +282,20 @@ class LibraryStore(context: Context, private val scope: CoroutineScope) {
     fun deleteGroup(id: String) = mutate { d -> d.copy(groups = d.groups.filter { it.id != id }) }
 
     fun unsubscribe(url: String) = mutate { d -> d.copy(subscriptions = d.subscriptions.filter { it.url != url }) }
+
+    fun savePodcast(feed: PodcastSubscription) {
+        require(feed.episodes.size <= 1000)
+        require(data.value.podcasts.any { it.url == feed.url } || data.value.podcasts.size < 100) { "Maximum 100 podcasts" }
+        mutate { d -> d.copy(podcasts = (listOf(feed) + d.podcasts.filter { it.url != feed.url }).take(100)) }
+    }
+    fun removePodcast(url: String) = mutate { d -> d.copy(podcasts = d.podcasts.filter { it.url != url }) }
+    fun saveQueue(queue: SavedQueue) {
+        val checked = queue.checked()
+        require(data.value.savedQueues.any { it.id == queue.id } || data.value.savedQueues.size < 100) { "Maximum 100 saved queues" }
+        mutate { d -> d.copy(savedQueues = listOf(checked) + d.savedQueues.filter { it.id != checked.id }) }
+    }
+    fun deleteQueue(id: String) = mutate { d -> d.copy(savedQueues = d.savedQueues.filter { it.id != id }) }
+    fun restoreSnapshot(preview: SnapshotPreview) = mutate { preview.snapshot.library }
 
     // backup / restore
     fun exportJson(): String = json.encodeToString(LibraryData.serializer(), _data.value)

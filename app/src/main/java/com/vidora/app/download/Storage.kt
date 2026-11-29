@@ -138,6 +138,19 @@ object Storage {
         }
     }
 
+    /** Unlike legacy best-effort removal, callers keep the record when a provider refuses deletion. */
+    fun deleteChecked(context: Context, record: DownloadRecord): Boolean {
+        val uri = record.uri?.toUri() ?: return false
+        return try {
+            when {
+                uri.scheme == "file" -> File(uri.path ?: return false).let { !it.exists() || it.delete() }
+                DocumentsContract.isDocumentUri(context, uri) -> DocumentsContract.deleteDocument(context.contentResolver, uri)
+                uri.scheme == "content" -> context.contentResolver.delete(uri, null, null) > 0
+                else -> false
+            }
+        } catch (_: Exception) { false }
+    }
+
     fun exists(context: Context, record: DownloadRecord): Boolean {
         val uri = record.uri?.toUri() ?: return false
         return runCatching {

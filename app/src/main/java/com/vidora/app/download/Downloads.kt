@@ -33,9 +33,9 @@ sealed class DownloadChoice {
     }
 
     data class Audio(val audio: AudioOption, override val approxBytes: Long) : DownloadChoice() {
-        override val label get() = "${audio.bitrateKbps} kbps"
+        override val label get() = if (audio.bitrateKbps > 0) "${audio.bitrateKbps} kbps" else "Original · ${audio.suffix.uppercase()}"
         override val detail get() = buildString {
-            append(if (audio.suffix == "webm") "Opus (WebM)" else "AAC (M4A)")
+            append(when (audio.suffix) { "webm" -> "Opus (WebM)"; "ogg" -> "Ogg audio"; "mp3" -> "MP3 audio"; else -> "AAC (M4A)" })
             audio.trackName?.let { append(" · ").append(it) }
         }
     }
@@ -92,7 +92,7 @@ object Downloads {
         return videos.firstOrNull { it.video.height <= s.downloadQuality } ?: videos.lastOrNull()
     }
 
-    suspend fun enqueue(context: Context, video: VideoItem, choice: DownloadChoice) {
+    suspend fun enqueue(context: Context, video: VideoItem, choice: DownloadChoice, schedule: DownloadSchedule = DownloadSchedule()) {
         val id = UUID.randomUUID().toString()
         val safeTitle = video.title.replace(Regex("[\\\\/:*?\"<>|\\n\\r]"), "_").take(120).trim()
         val record = when (choice) {
@@ -110,10 +110,10 @@ object Downloads {
                 qualityLabel = choice.label,
                 fileName = "$safeTitle.${choice.audio.suffix}",
                 totalBytes = choice.approxBytes,
-                mime = if (choice.audio.suffix == "webm") "audio/webm" else "audio/mp4",
+                mime = choice.audio.mime,
             )
         }
-        Graph.downloads.upsert(record)
+        Graph.downloads.upsert(record.copy(scheduledAt = schedule.at, scheduledWifiOnly = schedule.wifiOnly, requiresCharging = schedule.charging))
         start(context, id)
     }
 
@@ -136,11 +136,13 @@ object Downloads {
     }
 
     suspend fun start(context: Context, id: String) {
-        val wifiOnly = Graph.settings.flow.first().downloadWifiOnly
+        val record = Graph.downloads.get(id) ?: return
+        val wifiOnly = record.scheduledWifiOnly || Graph.settings.flow.first().downloadWifiOnly
         val request = OneTimeWorkRequestBuilder<DownloadWorker>()
             .setInputData(workDataOf(DownloadWorker.KEY_ID to id))
+            .setInitialDelay((record.scheduledAt - System.currentTimeMillis()).coerceAtLeast(0), java.util.concurrent.TimeUnit.MILLISECONDS)
             .setConstraints(
-                Constraints.Builder()
+                Constraints.Builder().setRequiresCharging(record.requiresCharging)
                     .setRequiredNetworkType(if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED)
                     .build()
             )
@@ -153,7 +155,7 @@ object Downloads {
         val record = Graph.downloads.get(id) ?: return
         if (!DownloadDashboard.retryable(record.status)) return
         Graph.downloads.update(id, persist = true) {
-            it.copy(status = DownloadStatus.QUEUED, error = null, progress = 0f, downloadedBytes = 0)
+            it.copy(status = DownloadStatus.QUEUED, error = null, progress = 0f, downloadedBytes = 0, scheduledAt = 0)
         }
         try { start(context, id) }
         catch (cancelled: kotlinx.coroutines.CancellationException) {
@@ -166,8 +168,9 @@ object Downloads {
     }
 
     fun cancel(context: Context, id: String) {
+        if (Graph.downloads.get(id)?.let { DownloadDashboard.active(it.status) } != true) return
         WorkManager.getInstance(context).cancelUniqueWork(id)
-        Graph.downloads.update(id, persist = true) { it.copy(status = DownloadStatus.CANCELLED, speedBps = 0) }
+        Graph.downloads.update(id, persist = true) { if (DownloadDashboard.active(it.status)) it.copy(status = DownloadStatus.CANCELLED, speedBps = 0) else it }
     }
 
     fun delete(context: Context, id: String, deleteFile: Boolean) {
@@ -177,3 +180,6 @@ object Downloads {
         Graph.downloads.remove(id)
     }
 }
+
+/** WorkManager times are earliest-start requests; Android may defer them for battery/network policy. */
+data class DownloadSchedule(val at: Long = 0, val wifiOnly: Boolean = false, val charging: Boolean = false)

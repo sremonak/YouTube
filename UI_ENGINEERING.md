@@ -177,3 +177,135 @@ Download primary/menu actions now sit below the details, with a smaller thumbnai
 for narrow/large-font devices; a 140dp minimum details-width assertion protects the
 fixture phone. Selection mode uses a full-width, single-toggle checkbox row rather
 than nesting a thumbnail, video playback menu and checkbox into the same narrow row.
+
+## Orvixa identity + study update (approved before implementation)
+
+Orvixa replaces the default Vidora display identity. `AppBrand.displayName` maps only
+an absent/empty/old default to Orvixa; custom display names remain unchanged. Package
+id `com.vidora.app`, signer, all 24 legacy launcher alias ids, settings keys, data files,
+existing download folders and the v108 signed-upgrade baseline stay stable. The icon
+generator now emits an original orbit/play ribbon (dark ink/mint default), including
+monochrome variants. Home uses the matching original mark instead of the red play badge.
+Public app/widget/welcome/update labels and new release APK filenames use Orvixa.
+Historical source/type names and copyright notices are deliberately retained. The
+fixed-word component golden fixtures remain historical sample content; no golden is
+silently changed to approve the new brand. Actual Home/feature captures are reviewed.
+
+A–B repeat uses explicit marks at least 1 second apart, actual Main-thread player
+seeks, no polling while paused/buffering, and clears on a different video, stop,
+whole-video loop or seeking outside the range. Whole-video loop and A–B repeat are
+mutually exclusive; choosing sleep-at-end clears the section so the video can end.
+Rewinds remain seeks, never fabricated watch-history intervals. It is not sample-
+accurate audio editing; normal ExoPlayer/stream seek granularity still applies.
+
+Saved moments gain bounded 4000-character plain-text study notes. Note search includes
+label/video/creator/note tokens; sharing includes a note only by an explicit share
+action. Incognito still hides moments and blocks note writes at confirmation. New
+JSON note/pin fields default safely for old backups. Pinning a playlist adds it to
+Quick access under You, never a new Home action row. Duplicate playlists start unpinned.
+
+Sleep timers add validated 1–240 minute custom durations and 5/15 minute extensions,
+using an elapsed-realtime deadline for countdown/extension rather than wall-clock
+changes. Local playback retains a running timer instead of hiding a still-running
+job. Completed download cancellation is guarded again inside the atomic state update.
+
+Pure tests cover branding normalization, legacy alias catalog identity, A–B bounds,
+custom duration limits, note token search and old/new backup serialization. API 30/34
+feature gates additionally inspect real manifest aliases/labels, edit/search/backup
+notes, pin/restore/discover Quick access, validate/extend timers, and listen for actual
+offline A–B rewind seeks before checking section reset. The original foreground
+watchdog, collection, shared visual and signed-upgrade gates remain mandatory.
+
+## Discovery / transcript upgrade
+
+Search has explicit local saved presets (query, provider, type, duration, date,
+hide-live) separate from automatic history. Saved presets are capped at 50 and
+hidden/blocked in incognito, including confirmation-time checks. Clearing search
+history leaves presets intact. Unknown future enum values fall back safely.
+
+Player settings → Search transcript loads only a selected existing caption track.
+WebVTT/SRT text is parsed into bounded plain-text timed cues; metadata and invalid
+intervals are ignored. Filtering never invents captions. Tapping a cue seeks the
+current video only. Empty/error/retry/language states are explicit. Requests use
+HTTPS without cookies/account headers/cache/redirects, reject private resolved
+addresses, cancel on sheet/track changes and read at most 1 MiB / 8,000 cues.
+Auto-generated tracks are labelled. Providers without captions or compatible timed
+text cannot produce a transcript; this is not speech recognition.
+
+Playback-speed memory is opt-in per video (at most 200), includes subsequent speed
+changes while opted in, applies on remote and local playback, and returns to the
+default when leaving a remembered video for an unremembered one. Unremembered
+session speeds otherwise keep their existing behavior. Incognito ignores saved
+speeds and blocks writes; entering it resets the current speed to the default.
+
+You → Playlists and individual playlists expose portable JSON files. The v1
+`orvixa-playlist` format carries ordered public video metadata, not history,
+account credentials, pins or private library ids. User-selected document IO runs
+off-main, capped at 1 MiB and 1,000 videos. Strict validation and duplicate URL
+removal precede a name/count/title/link preview. Cancel mutates nothing; explicit
+Create playlist appends an independent playlist and never restores/replaces the
+library or downloads content. Whole-library backups remain separate and compatible.
+
+`DiscoveryStudyUpgradeTest` covers parsers, bounds, unsafe inputs, old/new backup
+compatibility, fallback enums, cancellation, and scoped/private speed selection.
+`CollectionUpgradeGateTest` adds real Compose saved-preset restoration, import
+preview/cancel/confirm, explicit speed toggle and actual offline timestamp seeks.
+These deterministic offline gates do not certify live provider caption availability,
+private YouTube account behavior or physical Symphony OEM background behavior.
+
+## Offline / personal library and Music upgrade
+
+The bottom bar stays at five destinations: Home, Shorts, Music, Downloads, You.
+Subscriptions remain functional via You (pill and grouped row), not a sixth cramped
+phone tab or extra Home action. Music uses the existing YouTube `music_songs`
+extractor filter, exact submitted query, shared paged loading/retry and real player
+queues. Song opens prefer actual audio streams; normal video opens leave Music's
+audio-first mode. Global block/watched filters also apply to Play songs. Offline
+audio opens Downloads with its Audio filter preselected. No official affiliation,
+Premium access, rights bypass or private Music-library certification is claimed.
+
+You → Personal tools adds read-only SAF device media, rule-based smart playlists,
+measured playback totals and storage review. File/folder grants are user selected;
+no broad media/storage read permission or background scan is added. Folder scans
+are interruptible, bounded (depth 12, 500 folders, 10,000 visited documents, 1,000
+media files) and commit only after a successful full scan. Index cap is 2,000 files
+and 20 roots. Rescan is explicit; forget removes only index entries, not files.
+Restored local URIs may require reselection on another device. Device playback uses
+DefaultDataSource content URIs, queue navigation, private-safe resume positions,
+existing MediaSession/background controls and explicit missing-permission errors.
+
+External captions are bounded UTF-8 SRT/VTT parsed with the existing caption parser,
+kept in memory only for the current video, rendered in a high-contrast overlay in
+normal/fullscreen/PiP surfaces. Native captions are hidden while that overlay is
+active. Offset is ±60 s in 500 ms steps, positive = later. Source text/timing resets
+on video change. No caption file is executed or uploaded.
+
+Smart rules operate dynamically over liked/Watch later/local-playlist/completed-
+download metadata. Creator contains, minimum duration, not-in-device-history and
+downloaded-only predicates do not copy/mutate source collections or download files.
+Rules are local (50 cap), hidden in incognito; completed downloads play locally,
+including subsequent queue items where an offline record is available.
+
+ListeningClock uses monotonic elapsed playback sampling, never seek position,
+video duration or speed multiplication. Pauses/buffering, >2 s process gaps,
+incognito and disabled device history/recording are excluded. Daily video/audio
+totals flush at 10 s or pause/stop, retain 90 days, and are clearable independently
+of history. No old history is reinterpreted as measured playback. Sub-second sample
+loss on transitions/crash is preferable to invented watch time.
+
+Storage manager queries completed download sizes (up to 500 per view), previews
+selection and requires confirmation. Active/playing/shared-with-unselected URI
+files are protected; refused deletion keeps the record and reports partial results.
+It never deletes arbitrary user-selected device folders. Playback-cache cleanup
+uses MediaCache's API after explicit stop confirmation, never recursive cacheDir
+removal; image/update/login/library data are outside its scope.
+
+PersonalLibraryUpgradeTest adds pure rule/timing/clock/date/backup tests. API30/34
+CollectionUpgradeGateTest covers music-filter dispatch + real PCM audio decoding,
+local content-URI playback/resume, external offset controls, measured time/privacy,
+dynamic rules, and storage preview/cancel/delete preservation. Guest navigation
+checks both Music and Downloads bottom targets. music-tone.wav is a small generated
+CC0 fixture, not third-party music. These offline tests cannot establish live
+upstream availability, paid rights, authenticated private behavior or physical
+Symphony background reliability. Existing signed-upgrade/visual/foreground gates
+remain unchanged and mandatory.

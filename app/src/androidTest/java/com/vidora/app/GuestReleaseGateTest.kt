@@ -55,6 +55,8 @@ class GuestReleaseGateTest {
     @Test fun guestHomeSearchSaveAndBothSourcePlayback() {
         scenario = ActivityScenario.launch(MainActivity::class.java)
         compose.waitUntil(20_000) { compose.onAllNodesWithText(peer.title).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
+        compose.onNodeWithTag("nav-music").assertIsDisplayed()
+        compose.onNodeWithTag("nav-downloads").assertIsDisplayed()
         compose.onNodeWithContentDescription("Search").performClick()
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("fixture exact query")
         compose.onAllNodes(hasSetTextAction()).onFirst().performImeAction()

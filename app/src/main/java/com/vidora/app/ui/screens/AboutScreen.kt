@@ -5,6 +5,9 @@ import android.net.Uri
 import android.text.format.DateUtils
 import android.widget.Toast
 import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import com.vidora.app.R
+import com.vidora.app.util.DeveloperContact
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -103,7 +106,7 @@ fun AboutScreen(nav: NavHostController) {
         scope.launch { error = Graph.about.refresh(); loading = false }
     }
     LaunchedEffect(Unit) { refresh() }
-    fun open(url: String) { if (com.vidora.app.ui.PublicText.isRepository(url)) return; runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
+    fun open(url: String) { if (com.vidora.app.ui.PublicText.isRepository(url)) return; DeveloperContact.open(context, url) }
 
     GlassPage(header = {
         TopAppBar(
@@ -129,7 +132,7 @@ fun AboutScreen(nav: NavHostController) {
                         if (icon != null) Image(icon, null, Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)))
                         Spacer(Modifier.width(16.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(settings?.displayName ?: "Vidora", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text(settings?.displayName ?: "Orvixa", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             Text("Version ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -195,7 +198,7 @@ private fun UpdateCard(st: UpdateState, autoInstall: Boolean, onAutoInstall: (Bo
                 UpdateState.Checking -> "Checking…"
                 is UpdateState.UpToDate -> "You're on the latest version."
                 is UpdateState.Available -> "Version ${st.info.version} is available" + (if (st.info.sizeBytes > 0) " · ${st.info.sizeBytes / 1_048_576} MB" else "")
-                is UpdateState.NeedsPermission -> "Allow Vidora to install apps, then tap Update again."
+                is UpdateState.NeedsPermission -> "Allow Orvixa to install apps, then tap Update again."
                 is UpdateState.Downloading -> "Downloading ${st.info.version}… ${(st.progress * 100).toInt()}%"
                 is UpdateState.Installing -> "Installing ${st.info.version}…"
                 is UpdateState.Failed -> st.message
@@ -211,7 +214,7 @@ private fun UpdateCard(st: UpdateState, autoInstall: Boolean, onAutoInstall: (Bo
                     info != null && st !is UpdateState.Downloading && st !is UpdateState.Installing -> Button(onClick = {
                         if (info.apkUrl == null) { Toast.makeText(context, "Update file is not available yet. Please try later.", Toast.LENGTH_LONG).show(); return@Button }
                         if (!Updater.canInstall(context)) {
-                            Toast.makeText(context, "Allow Vidora to install updates, then come back", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, "Allow Orvixa to install updates, then come back", Toast.LENGTH_LONG).show()
                             Updater.state.value = UpdateState.NeedsPermission(info)
                             Updater.openInstallPermission(context); return@Button
                         }
@@ -349,11 +352,11 @@ private fun waNumber(v: String): String {
 
 private val Contacts = listOf(
     Contact("whatsapp", "WhatsApp", com.vidora.app.ui.icons.BrandGlyphs.whatsapp, Color(0xFF25D366)) { v ->
-        if (v.startsWith("http")) v else "https://wa.me/${waNumber(v)}?text=" + Uri.encode("Hi! I'm messaging from Vidora.")
+        if (v == DeveloperContact.PHONE) DeveloperContact.WHATSAPP_URL else if (v.startsWith("https://")) v else "https://wa.me/${waNumber(v)}"
     },
     Contact("phone", "Call", com.vidora.app.ui.icons.IosGlyphs.phoneFill, Color(0xFF34C759)) { v -> "tel:" + v.filter { it.isDigit() || it == '+' } },
     Contact("email", "Email", com.vidora.app.ui.icons.IosGlyphs.envelopeFill, Color(0xFF007AFF)) { v ->
-        "mailto:$v?subject=" + Uri.encode("Vidora")
+        if (v == DeveloperContact.EMAIL) DeveloperContact.EMAIL_URL else "mailto:$v"
     },
     Contact("telegram", "Telegram", com.vidora.app.ui.icons.BrandGlyphs.telegram, Color(0xFF26A5E4)) { v -> web(v, "https://t.me/") },
     Contact("facebook", "Facebook", com.vidora.app.ui.icons.BrandGlyphs.facebook, Color(0xFF0866FF)) { v -> web(v, "https://facebook.com/") },
@@ -366,9 +369,16 @@ private val Contacts = listOf(
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun DeveloperCard(dev: AboutRepository.Developer?, open: (String) -> Unit) {
+internal fun DeveloperCard(profile: AboutRepository.Developer?, open: (String) -> Unit) {
+    val dev = AboutRepository.Developer(mapOf(
+        "name" to DeveloperContact.NAME, "role" to "Developer of Orvixa", "location" to "Bangladesh",
+        "bio" to "Building an accessible video and listening experience for everyone.",
+        "whatsapp" to DeveloperContact.PHONE, "email" to DeveloperContact.EMAIL) +
+        profile?.fields.orEmpty().filter { (key, value) -> value.isNotBlank() && key != "verified" }.mapValues { (_, value) -> value.replace("Vidora", "Orvixa") }, "", 0)
     val context = LocalContext.current
     var bigPhoto by remember { mutableStateOf(false) }
+    val portrait = painterResource(R.drawable.developer_portrait)
+    val livePhoto = profile?.photoUrl?.takeIf { it.startsWith("https://") }
     GlassCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("DEVELOPER", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -381,32 +391,30 @@ private fun DeveloperCard(dev: AboutRepository.Developer?, open: (String) -> Uni
                     .padding(3.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface).padding(3.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                val photo = dev?.photoUrl
-                if (photo != null) AsyncImage(
-                    photo, "Developer photo", contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize().clip(CircleShape).clickable { bigPhoto = true },
-                ) else Icon(com.vidora.app.ui.icons.IosGlyphs.personCropCircleFill, null, Modifier.fillMaxSize(), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                AsyncImage(model = livePhoto, contentDescription = "Developer photo", placeholder = portrait, error = portrait, fallback = portrait,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().clip(CircleShape).clickable { bigPhoto = true })
             }
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(dev?.name ?: "Vidora developer", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                if ((dev?.get("verified")?.lowercase() ?: "") in setOf("yes", "true", "1")) {
+                Text(dev.name ?: "Orvixa developer", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                if ((dev.get("verified")?.lowercase() ?: "") in setOf("yes", "true", "1")) {
                     Icon(com.vidora.app.ui.icons.IosGlyphs.checkmarkSealFill, null, Modifier.padding(start = 6.dp).size(20.dp), tint = Color(0xFF007AFF))
                 }
             }
-            dev?.get("role")?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold) }
-            dev?.get("location")?.let {
+            dev.get("role")?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold) }
+            dev.get("location")?.let {
                 Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(com.vidora.app.ui.icons.IosGlyphs.locationFill, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(4.dp))
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            dev?.get("bio")?.let {
+            dev.get("bio")?.let {
                 Text(it.replace("\\n", "\n"), style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier.padding(top = 10.dp))
             }
-            val contacts = Contacts.mapNotNull { c -> dev?.get(c.key)?.takeUnless { com.vidora.app.ui.PublicText.isRepository(it) }?.let { c to it } }
+            val contacts = Contacts.mapNotNull { c -> dev.get(c.key)?.takeUnless { com.vidora.app.ui.PublicText.isRepository(it) }?.let { c to it } }
             if (contacts.isNotEmpty()) {
                 // Quick round buttons (first four), like an iOS contact card
                 Spacer(Modifier.height(16.dp))
@@ -455,21 +463,14 @@ private fun DeveloperCard(dev: AboutRepository.Developer?, open: (String) -> Uni
                         }, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-            } else if (dev == null) {
-                Text(
-                    "Connect to the internet to load the developer profile.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
             }
         }
     }
-    if (bigPhoto) dev?.photoUrl?.let { url ->
+    if (bigPhoto) {
         androidx.compose.ui.window.Dialog(onDismissRequest = { bigPhoto = false }) {
-            AsyncImage(
-                url, "Developer photo", contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).clickable { bigPhoto = false },
-            )
+            AsyncImage(model = livePhoto, contentDescription = "Developer photo", placeholder = portrait, error = portrait, fallback = portrait,
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).clickable { bigPhoto = false })
         }
     }
 }

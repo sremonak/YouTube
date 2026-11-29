@@ -1,6 +1,6 @@
-# Vidora — ad-free video client for Android
+# Orvixa — ad-free video client for Android
 
-Vidora is a modern, fully native Android app (Kotlin + Jetpack Compose + Media3) for watching
+Orvixa (formerly Vidora) is a modern, fully native Android app (Kotlin + Jetpack Compose + Media3) for watching
 public YouTube, PeerTube and Wikimedia Commons videos, with **background playback**, **picture-in-picture**,
 **video/audio downloads in the quality you choose**, SponsorBlock and a fully customisable
 design — no ad SDKs, with a local library. Signing in with a YouTube account is
@@ -21,6 +21,8 @@ design — no ad SDKs, with a local library. Signing in with a YouTube account i
 | **Player** | Quality picker, audio-only mode, speed 0.25×–3×, loop, sleep timer (incl. *end of video*), skip silence, chapters + **chapter/SponsorBlock markers on the seek bar**, **stats for nerds**, resume where you left off, queue (play next / add to queue / shuffle, **remembered across restarts**), autoplay next, fullscreen with auto-rotate. |
 | **Gestures** | Double-tap ±10 s, hold for 2× speed, swipe brightness/volume in fullscreen, pinch to zoom/fill, **seek-bar preview thumbnails** while scrubbing. |
 | **Captions & audio** | Caption picker (manual + auto-generated), **auto-translate** into your language, text size, `.vtt` download. **Audio-language picker** for dubbed / multi-audio videos (remembers your choice). **Equalizer**, bass boost and volume boost. |
+| **Music & personal tools** | Bottom-bar Music with YouTube song search, audio-first queues and offline audio; user-selected device files/folders with resume; external SRT/VTT captions with timing offset; dynamic smart playlists; measured local watch/listening totals; confirmed download and playback-cache storage cleanup. |
+| **Study & discovery** | Search available caption transcripts and tap timestamps to seek; explicit per-video speed memory; saved searches with provider/filters (separate from history); portable single-playlist JSON import/export with preview before creating a new playlist. Personal search/speed preferences are not used or saved in incognito. |
 | **Comments & live chat** | Comments with replies, pinned and creator-hearted badges, tappable timestamps that seek the video. **Live chat** on live streams. |
 | **Shorts** | Full-screen vertical swipe player (or turn it off to open Shorts in the normal player). |
 | **Community** | **Return YouTube Dislike** counts, **DeArrow** clickbait-free titles & thumbnails (opt-in). |

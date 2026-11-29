@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import com.vidora.app.ui.icons.VideoLibrary
 import com.vidora.app.ui.icons.Visibility
 import com.vidora.app.ui.icons.VisibilityOff
 import kotlinx.coroutines.launch
@@ -121,10 +122,19 @@ fun LibraryScreen(nav: NavHostController, actions: VideoActions) {
                     }
                 }
             }
+            if (library.playlists.any { it.pinned }) item {
+                SectionHeader("Quick access")
+                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(library.playlists.filter { it.pinned }, key = { it.id }) { playlist ->
+                        YouPill(Icons.AutoMirrored.Rounded.PlaylistPlay, playlist.name) { nav.navigate(Routes.localPlaylist(playlist.id)) }
+                    }
+                }
+            }
             item {
                 val downloads by Graph.downloads.items.collectAsStateWithLifecycle()
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     item { YouPill(Icons.Rounded.Download, "Downloads${if (downloads.isNotEmpty()) " · ${downloads.size}" else ""}") { nav.navigate(Routes.DOWNLOADS) } }
+                    item { YouPill(Icons.Rounded.Subscriptions, "Subscriptions") { nav.navigate(Routes.SUBS) } }
                     item { YouPill(Icons.Rounded.History, "History") { nav.navigate(Routes.list("history")) } }
                     item { YouPill(Icons.Rounded.Settings, "Settings") { nav.navigate(Routes.SETTINGS) } }
                     if (session != null) {
@@ -191,6 +201,15 @@ fun LibraryScreen(nav: NavHostController, actions: VideoActions) {
                     }
                 }
             }
+            item {
+                LibraryGroup("Personal tools") {
+                    LibraryRow(Icons.Rounded.VideoLibrary, "Listening hub", "Podcasts, schedules, audio profiles, queues & backups") { nav.navigate(Routes.LISTENING_HUB) }
+                    LibraryRow(Icons.Rounded.VideoLibrary, "On this device", "Chosen audio/video files and folders") { nav.navigate(Routes.DEVICE_MEDIA) }
+                    LibraryRow(Icons.Rounded.AutoAwesome, "Smart playlists", "Rules that update from your saved library") { nav.navigate(Routes.SMART_PLAYLISTS) }
+                    LibraryRow(Icons.Rounded.History, "Watch & listening time", "Measured daily playback totals") { nav.navigate(Routes.LISTENING) }
+                    LibraryRow(Icons.Rounded.Settings, "Storage manager", "Review downloads and playback cache") { nav.navigate(Routes.STORAGE) }
+                }
+            }
             if (session != null) {
                 item {
                     LibraryGroup("Your YouTube") {
@@ -208,7 +227,7 @@ fun LibraryScreen(nav: NavHostController, actions: VideoActions) {
                 }
                 item {
                     LibraryGroup("On this device") {
-                        LibraryRow(Icons.Rounded.History, "Vidora history", "${library.history.size} videos") { nav.navigate(Routes.list("history")) }
+                        LibraryRow(Icons.Rounded.History, "Orvixa history", "${library.history.size} videos") { nav.navigate(Routes.list("history")) }
                         LibraryRow(Icons.Rounded.Favorite, "Favourites", "${library.favorites.size} videos") { nav.navigate(Routes.list("liked")) }
                         LibraryRow(Icons.Rounded.WatchLater, "Saved for later", "${library.watchLater.size} videos") { nav.navigate(Routes.list("later")) }
                         LibraryRow(Icons.Rounded.Subscriptions, "Subscribed channels", "${library.subscriptions.size} channels") { nav.navigate(Routes.SUBS) }
@@ -229,13 +248,14 @@ fun LibraryScreen(nav: NavHostController, actions: VideoActions) {
                     }
                 }
             }
+            item { PlaylistFileControls(nav) }
             item {
                 if (library.playlists.isEmpty()) {
                     Text(stringResource(R.string.ui_create_playlists_from_any_video_s_menu_s), style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                 } else LibraryGroup(null) {
                     library.playlists.forEach { p ->
-                        LibraryRow(Icons.AutoMirrored.Rounded.PlaylistPlay, p.name, "${p.videos.size} videos") { nav.navigate(Routes.localPlaylist(p.id)) }
+                        LibraryRow(Icons.AutoMirrored.Rounded.PlaylistPlay, p.name, "${p.videos.size} videos${if (p.pinned) " · pinned" else ""}") { nav.navigate(Routes.localPlaylist(p.id)) }
                     }
                 }
             }

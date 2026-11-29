@@ -40,6 +40,9 @@ data class DownloadRecord(
     val mime: String? = null,
     val error: String? = null,
     val createdAt: Long = System.currentTimeMillis(),
+    val scheduledAt: Long = 0,
+    val scheduledWifiOnly: Boolean = false,
+    val requiresCharging: Boolean = false,
 )
 
 /** Persists download records; live progress lives in memory and is flushed on status changes. */
@@ -54,7 +57,7 @@ class DownloadsStore(context: Context, private val scope: CoroutineScope) {
         if (!file.exists()) emptyList()
         else json.decodeFromString(ListSerializer(DownloadRecord.serializer()), file.readText()).map {
             // anything interrupted by process death is marked failed (can be retried)
-            if (it.status == DownloadStatus.RUNNING || it.status == DownloadStatus.MUXING || it.status == DownloadStatus.QUEUED)
+            if (it.status == DownloadStatus.RUNNING || it.status == DownloadStatus.MUXING)
                 it.copy(status = DownloadStatus.FAILED, error = "Interrupted") else it
         }
     }.getOrDefault(emptyList())

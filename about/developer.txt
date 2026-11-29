@@ -4,20 +4,20 @@
 # The app picks up changes the next time About is opened (pull down / tap refresh).
 
 name: Shahriar Rahman
-role: Developer of Vidora
-verified: yes
+role: Developer of Orvixa
+verified: no
 location: Bangladesh
 bio: Building a clean, ad-free YouTube experience for everyone.
 
 # PHOTO: upload a picture named photo.jpg into this same "about" folder
 # (GitHub → about folder → Add file → Upload files), then write:  photo: photo.jpg
 # Or paste any picture link, e.g.  photo: https://example.com/me.jpg
-photo:
+photo: photo.jpg
 
 # CONTACTS — each one becomes a button. Phone numbers can be 01XXXXXXXXX or +8801XXXXXXXXX.
-whatsapp:
+whatsapp: 01874292574
 phone:
-email:
+email: mdsahriar934@gmail.com
 telegram:
 facebook:
 instagram:
