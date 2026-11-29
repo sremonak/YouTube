@@ -81,17 +81,17 @@ fun StorageManagerScreen(nav: NavHostController) {
             "\n\nKnown size: ${Format.bytes(chosen.sumOf { it.bytes ?: 0 })}. Unknown sizes are not included. This permanently deletes these files and their download entries. Active/playing or shared-with-unselected files are protected. Failed deletions keep their records.") },
         confirmButton = { TextButton(onClick = {
             val preview = chosen.toList(); confirm = false; busy = true
-            scope.launch {
+            scope.launch(Dispatchers.Main.immediate) {
                 var deleted = 0
                 try {
-                    deleted = runInterruptible(Dispatchers.IO) {
-                        preview.count { entry ->
+                    runInterruptible(Dispatchers.IO) {
+                        preview.forEach { entry ->
                             val record = Graph.downloads.get(entry.record.id)
                             val player = Graph.player.state.value
                             val shared = Graph.downloads.items.value.any { it.id !in preview.map { p -> p.record.id } && it.uri == record?.uri }
                             if (record?.status != DownloadStatus.COMPLETED || record.uri != entry.record.uri || shared ||
                                 player.localUri == record.uri || player.current?.url == record.video.url) false
-                            else if (Storage.deleteChecked(context, record)) { Graph.downloads.remove(record.id); true } else false
+                            else if (Storage.deleteChecked(context, record)) { Graph.downloads.remove(record.id); deleted++ }
                         }
                     }
                 } catch (cancel: CancellationException) { throw cancel }
@@ -106,7 +106,7 @@ fun StorageManagerScreen(nav: NavHostController) {
         text = { Text("${Format.bytes(cacheBytes)} of cached stream segments. Playback will stop. Downloads, device files, saved library and login data are kept. Cache can fill again during streaming.") },
         confirmButton = { TextButton(onClick = {
             clearCache = false; busy = true; Graph.player.stop()
-            scope.launch {
+            scope.launch(Dispatchers.Main.immediate) {
                 var failed = false
                 try { withContext(Dispatchers.IO) { MediaCache.clear(context) }; cacheBytes = MediaCache.usedBytes() }
                 catch (cancel: CancellationException) { throw cancel }

@@ -58,7 +58,7 @@ fun DeviceLibraryScreen(nav: NavHostController) {
     fun task(work: () -> Unit) {
         if (busy) return
         busy = true
-        scope.launch {
+        scope.launch(Dispatchers.Main.immediate) {
             try { runInterruptible(Dispatchers.IO) { work() }; message = "Media index updated. Folder scans are limited to 1,000 files; this device index keeps up to 2,000." }
             catch (cancel: CancellationException) { throw cancel }
             catch (_: Exception) { message = "Could not read this selection. Choose a smaller folder or reselect it to restore permission." }

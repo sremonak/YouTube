@@ -406,33 +406,37 @@ class CollectionUpgradeGateTest {
     }
 
     @Test fun musicSearchUsesMusicSongsAndActuallyPlaysAudioWithAQueue() {
+        // Independent URLs prevent a previous video's cached extraction from replacing this audio fixture.
+        val firstSong = alpha.copy(url = "https://www.youtube.com/watch?v=musictone01", title = "Fixture music one", duration = 12)
+        val secondSong = beta.copy(url = "https://www.youtube.com/watch?v=musictone02", title = "Fixture music two", duration = 12)
         val requested = java.util.concurrent.CopyOnWriteArrayList<Pair<String, SearchFilter>>()
         Graph.discoveryOverride = DiscoveryRepository(youtubeSearch = { query, filter ->
             requested += query to filter
-            PageResult(listOf(Entry.Video(alpha), Entry.Video(beta)))
+            PageResult(listOf(Entry.Video(firstSong), Entry.Video(secondSong)))
         }, peerSearch = { error("Music must use YouTube") }, commonsSearch = { error("Music must use YouTube") })
         val tone = File(context.cacheDir, "music-tone.wav")
         instrumentation.context.assets.open("music-tone.wav").use { input -> tone.outputStream().use { input.copyTo(it) } }
-        Graph.streamOverride = { url -> StreamDetails(if (url == alpha.url) alpha else beta, "Generated audio fixture", -1, -1,
+        Graph.streamOverride = { url -> StreamDetails(if (url == firstSong.url) firstSong else secondSong, "Generated audio fixture", -1, -1,
             emptyList(), listOf(AudioOption(tone.toURI().toString(), 999, 128, "audio/wav", "wav", "pcm", null, tone.length())),
             null, null, emptyList(), emptyList(), emptyList(), null) }
         screen { MusicScreen(it, actions) }
-        compose.waitUntil(5000) { compose.onAllNodesWithText(alpha.title).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5000) { compose.onAllNodesWithText(firstSong.title).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Search YouTube songs or artists").performTextReplacement("piano fixture music")
         compose.onNodeWithText("Search YouTube songs or artists").performImeAction()
         compose.waitUntil(5000) { requested.any { it.first == "piano fixture music" } }
         assertTrue(requested.all { it.second == SearchFilter.MUSIC })
-        compose.waitUntil(5000) { compose.onAllNodesWithText(alpha.title).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5000) { compose.onAllNodesWithText(firstSong.title).fetchSemanticsNodes().isNotEmpty() }
         snapshot("personal-music")
         compose.onNodeWithText("Play songs").performClick()
-        compose.waitUntil(10000) { Graph.player.state.value.isPlaying && Graph.player.state.value.audio != null }
+        compose.waitUntil(10000) { Graph.player.state.value.error != null || (Graph.player.state.value.isPlaying && Graph.player.state.value.audio != null) }
+        assertNull("Music playback error", Graph.player.state.value.error)
         instrumentation.runOnMainSync {
             assertTrue(Graph.player.state.value.audioOnly)
             assertNotNull("The real player selected an audio decoder", Graph.player.exoPlayer.audioFormat)
             assertEquals(2, Graph.player.state.value.queue.size)
             Graph.player.playNext()
         }
-        compose.waitUntil(10000) { Graph.player.state.value.current?.url == beta.url && Graph.player.state.value.isPlaying }
+        compose.waitUntil(10000) { Graph.player.state.value.current?.url == secondSong.url && Graph.player.state.value.isPlaying }
         assertNull(Graph.player.state.value.error)
     }
 

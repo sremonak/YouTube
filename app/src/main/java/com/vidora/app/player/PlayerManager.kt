@@ -569,6 +569,9 @@ class PlayerManager(private val context: Context, private val scope: CoroutineSc
         _state.value = _state.value.copy(externalCaptionName = name?.take(200), externalCaptionCues = cues.sortedBy { it.startMs }, externalCaptionOffsetMs = 0)
         exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, name != null || _state.value.subtitle == null).build()
+        val details = _state.value.details
+        if (name == null && details != null && !_state.value.localFile)
+            prepare(details, exoPlayer.currentPosition, exoPlayer.playWhenReady, forced = _state.value.quality)
     }
     fun setExternalCaptionOffset(value: Long) { _state.value = _state.value.copy(externalCaptionOffsetMs = value.coerceIn(-60_000, 60_000)) }
 

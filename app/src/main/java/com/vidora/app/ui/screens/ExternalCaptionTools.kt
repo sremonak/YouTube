@@ -31,7 +31,7 @@ internal fun ExternalCaptionSheet(state: PlayerUiState, dismiss: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("Choose UTF-8 SRT or WebVTT. Captions stay in memory for this video only. Maximum 1 MiB.") }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) scope.launch {
+        if (uri != null) scope.launch(Dispatchers.Main.immediate) {
             busy = true
             try {
                 val cues = runInterruptible(Dispatchers.IO) {
