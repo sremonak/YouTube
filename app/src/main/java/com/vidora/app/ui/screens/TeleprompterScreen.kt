@@ -3,6 +3,7 @@ package com.vidora.app.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -82,6 +83,8 @@ fun TeleprompterScreen(nav: NavHostController) {
 internal fun PrompterReader(text: String, title: String, close: () -> Unit) {
     val scroll = rememberScrollState()
     var playing by remember { mutableStateOf(false) }
+    val dragged by scroll.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(dragged) { if (dragged) playing = false }
     var mirror by rememberSaveable { mutableStateOf(false) }
     var font by rememberSaveable { mutableFloatStateOf(30f) }
     var speed by rememberSaveable { mutableFloatStateOf(28f) }

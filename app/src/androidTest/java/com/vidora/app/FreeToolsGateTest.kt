@@ -29,14 +29,14 @@ class FreeToolsGateTest {
     private lateinit var originalLibrary: String
     private lateinit var originalSettings: AppSettings
     private var originalDownloads = emptyList<DownloadRecord>()
-    @Before fun prepare() = runBlocking {
+    @Before fun prepare() = runBlocking<Unit> {
         originalLibrary = Graph.library.exportJson(); originalSettings = Graph.settings.flow.first(); originalDownloads = Graph.downloads.items.value
         Graph.settings.update { it.copy(incognito = false, autoUpdateCheck = false, sponsorBlock = false, stableVolume = false, prefetchNext = false, persistQueue = false, glassUi = false) }
         instrumentation.runOnMainSync { Graph.player.stop() }
         Graph.library.importJson("{}")
         originalDownloads.forEach { Graph.downloads.remove(it.id) }
     }
-    @After fun cleanup() = runBlocking {
+    @After fun cleanup() = runBlocking<Unit> {
         instrumentation.runOnMainSync { Graph.player.stop() }
         Graph.library.importJson(originalLibrary)
         Graph.downloads.items.value.forEach { Graph.downloads.remove(it.id) }; originalDownloads.forEach { Graph.downloads.upsert(it) }
@@ -92,7 +92,7 @@ class FreeToolsGateTest {
         snapshot("free-teleprompter")
         compose.onNodeWithText("Close").performClick()
     }
-    @Test fun inspectorReadsRealVideoTracksAndHashesChosenFileWithoutMutation() = runBlocking {
+    @Test fun inspectorReadsRealVideoTracksAndHashesChosenFileWithoutMutation() = runBlocking<Unit> {
         val file = fixture("inspect-fixture.mp4", "synthetic-long.mp4")
         val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
         val before = file.readBytes()
@@ -156,7 +156,7 @@ class FreeToolsGateTest {
         compose.onNodeWithText("Open learning — Example teacher (2026) (at 00:01:20)", substring = true).performScrollTo().assertIsDisplayed()
         snapshot("free-source-citation")
     }
-    @Test fun incognitoPreventsSavingScriptsButDoesNotBlockEphemeralReading() = runBlocking {
+    @Test fun incognitoPreventsSavingScriptsButDoesNotBlockEphemeralReading() = runBlocking<Unit> {
         Graph.settings.update { it.copy(incognito = true) }
         compose.waitUntil(5000) { Graph.settingsState.value.incognito }
         screen { TeleprompterScreen(it) }
