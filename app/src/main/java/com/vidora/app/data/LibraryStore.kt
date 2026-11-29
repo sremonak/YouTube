@@ -36,6 +36,8 @@ data class LibraryData(
     val smartPlaylists: List<SmartPlaylist> = emptyList(),
     val listeningDays: List<ListeningDay> = emptyList(),
     val listeningEnabled: Boolean = true,
+    val podcasts: List<PodcastSubscription> = emptyList(),
+    val savedQueues: List<SavedQueue> = emptyList(),
 )
 
 /** Explicit local timestamp, independent of resume/history measurements. Included in library backup. */
@@ -280,6 +282,20 @@ class LibraryStore(context: Context, private val scope: CoroutineScope) {
     fun deleteGroup(id: String) = mutate { d -> d.copy(groups = d.groups.filter { it.id != id }) }
 
     fun unsubscribe(url: String) = mutate { d -> d.copy(subscriptions = d.subscriptions.filter { it.url != url }) }
+
+    fun savePodcast(feed: PodcastSubscription) {
+        require(feed.episodes.size <= 1000)
+        require(data.value.podcasts.any { it.url == feed.url } || data.value.podcasts.size < 100) { "Maximum 100 podcasts" }
+        mutate { d -> d.copy(podcasts = (listOf(feed) + d.podcasts.filter { it.url != feed.url }).take(100)) }
+    }
+    fun removePodcast(url: String) = mutate { d -> d.copy(podcasts = d.podcasts.filter { it.url != url }) }
+    fun saveQueue(queue: SavedQueue) {
+        val checked = queue.checked()
+        require(data.value.savedQueues.any { it.id == queue.id } || data.value.savedQueues.size < 100) { "Maximum 100 saved queues" }
+        mutate { d -> d.copy(savedQueues = listOf(checked) + d.savedQueues.filter { it.id != checked.id }) }
+    }
+    fun deleteQueue(id: String) = mutate { d -> d.copy(savedQueues = d.savedQueues.filter { it.id != id }) }
+    fun restoreSnapshot(preview: SnapshotPreview) = mutate { preview.snapshot.library }
 
     // backup / restore
     fun exportJson(): String = json.encodeToString(LibraryData.serializer(), _data.value)

@@ -169,7 +169,7 @@ class PlayerManager(private val context: Context, private val scope: CoroutineSc
     private val cachedFactory by lazy { MediaCache.factory(context, networkFactory) }
     /** Segment cache in front of the network (Settings → Video cache). Live streams bypass it. */
     private val httpFactory: androidx.media3.datasource.DataSource.Factory
-        get() = if (settings.mediaCache && _state.value.current?.isLive != true) cachedFactory else networkFactory
+        get() = if (_state.value.current?.platform == "Podcast") OkHttpDataSource.Factory(com.vidora.app.data.PodcastNetwork.client) else if (settings.mediaCache && _state.value.current?.isLive != true) cachedFactory else networkFactory
     private val dataSourceFactory = DefaultDataSource.Factory(context, networkFactory)
 
     /** Shared bandwidth estimate — learned across videos, used for the first quality pick. */
@@ -396,7 +396,7 @@ class PlayerManager(private val context: Context, private val scope: CoroutineSc
             playLocal(item, Uri.parse(item.url), audioOnlyOverride ?: media.audio, queue, startPositionMs)
             return
         }
-        if (_state.value.localFile && queue != null) {
+        if ((_state.value.localFile && queue != null) || item.platform == "Podcast") {
             val offline = Graph.downloads.items.value.firstOrNull { it.video.url == item.url && it.status == com.vidora.app.download.DownloadStatus.COMPLETED && it.uri != null }
             if (offline != null) {
                 playLocal(item, Uri.parse(offline.uri), offline.kind == com.vidora.app.download.DownloadKind.AUDIO, queue, startPositionMs)
@@ -408,7 +408,7 @@ class PlayerManager(private val context: Context, private val scope: CoroutineSc
             .distinctBy { it.url }
         val index = newQueue.indexOfFirst { it.url == item.url }.coerceAtLeast(0)
         val continueMusic = audioOnlyOverride == true || (audioOnlyOverride == null && _state.value.musicMode && queue != null && _state.value.queue.any { it.url == item.url })
-        val nextAudioOnly = audioOnlyOverride ?: if (_state.value.musicMode && !continueMusic) settings.audioOnlyDefault
+        val nextAudioOnly = if (item.platform == "Podcast") true else audioOnlyOverride ?: if (_state.value.musicMode && !continueMusic) settings.audioOnlyDefault
             else if (_state.value.slowNetworkAudio) false else _state.value.audioOnly
         if (_state.value.current?.url == item.url && _state.value.details != null) {
             _state.value = _state.value.copy(queue = newQueue, queueIndex = index, musicMode = continueMusic)

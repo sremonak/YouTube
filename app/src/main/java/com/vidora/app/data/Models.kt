@@ -117,7 +117,7 @@ data class AudioOption(
     val initRange: String? = null,
     val indexRange: String? = null,
 ) {
-    val label: String get() = "${bitrateKbps} kbps · ${suffix.uppercase()}"
+    val label: String get() = if (bitrateKbps > 0) "${bitrateKbps} kbps · ${suffix.uppercase()}" else "Original · ${suffix.uppercase()}"
 }
 
 /** One selectable audio language (original, dubbed, descriptive…). */

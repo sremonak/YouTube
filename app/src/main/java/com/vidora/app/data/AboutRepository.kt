@@ -150,8 +150,12 @@ class AboutRepository(private val context: Context) {
         val REFS = listOf("main", "arena/4ab58c16-youtube")
 
         private val BUILT_IN = """
-            # Vidora
+            # Orvixa
             Ad-free YouTube with background play, downloads and a clean glass design.
+
+            ## Contact the developer
+            WhatsApp: [01874292574](https://wa.me/8801874292574)
+            Email: [mdsahriar934@gmail.com](mailto:mdsahriar934@gmail.com)
 
             ## Features
             - No ads, SponsorBlock, DeArrow and Return YouTube Dislike

@@ -61,20 +61,22 @@ import kotlinx.coroutines.launch
 /** Bottom sheet that lets the user choose Video/Audio and the exact quality to download. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DownloadSheet(video: VideoItem, onDismiss: () -> Unit) {
+fun DownloadSheet(video: VideoItem, onDismiss: () -> Unit, alwaysShowOptions: Boolean = false) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var details by remember { mutableStateOf<StreamDetails?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    var tab by remember { mutableIntStateOf(0) }
+    var tab by remember { mutableIntStateOf(if (video.platform == "Podcast") 1 else 0) }
+    var schedule by remember { mutableStateOf(com.vidora.app.download.DownloadSchedule()) }
     var selected by remember { mutableStateOf<DownloadChoice?>(null) }
 
     LaunchedEffect(video.url) {
         runCatching { Graph.repository.stream(video.url) }
-            .onSuccess { d ->
+            .onSuccess { raw ->
+                val d = if (video.platform == "Podcast") raw.copy(item = video) else raw
                 val settings = Graph.settings.flow.first()
-                if (!settings.askDownloadQuality) {
+                if (!settings.askDownloadQuality && !alwaysShowOptions && video.platform != "Podcast") {
                     Downloads.defaultChoice(d, audioOnly = false)?.let {
                         Downloads.enqueue(context, d.item, it)
                         Toast.makeText(context, "Download started · ${it.label}", Toast.LENGTH_SHORT).show()
@@ -83,7 +85,7 @@ fun DownloadSheet(video: VideoItem, onDismiss: () -> Unit) {
                     return@onSuccess
                 }
                 details = d
-                selected = Downloads.videoChoices(d).firstOrNull { it.video.height <= settings.downloadQuality }
+                selected = if (video.platform == "Podcast") Downloads.audioChoices(d).firstOrNull() else Downloads.videoChoices(d).firstOrNull { it.video.height <= settings.downloadQuality }
                     ?: Downloads.videoChoices(d).firstOrNull()
             }
             .onFailure { error = it.message ?: "Could not load streams" }
@@ -129,7 +131,7 @@ fun DownloadSheet(video: VideoItem, onDismiss: () -> Unit) {
                     if (list.isEmpty()) {
                         Text(stringResource(R.string.ui_no_downloadable_streams_found), modifier = Modifier.padding(24.dp))
                     }
-                    LazyColumn(Modifier.heightIn(max = 380.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    LazyColumn(Modifier.heightIn(max = 180.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         items(list) { choice ->
                             Row(
                                 Modifier.fillMaxWidth().clickable { selected = choice }.padding(vertical = 6.dp),
@@ -144,14 +146,18 @@ fun DownloadSheet(video: VideoItem, onDismiss: () -> Unit) {
                             }
                         }
                     }
+                    com.vidora.app.ui.components.ScheduleOptions(schedule) { schedule = it }
                     Spacer(Modifier.height(12.dp))
                     Button(
                         onClick = {
                             val choice = selected ?: return@Button
                             scope.launch {
-                                Downloads.enqueue(context, d.item, choice)
-                                Toast.makeText(context, "Download started", Toast.LENGTH_SHORT).show()
-                                onDismiss()
+                                try {
+                                    Downloads.enqueue(context, d.item, choice, schedule)
+                                    Toast.makeText(context, "Download queued; see Downloads for status", Toast.LENGTH_SHORT).show()
+                                    onDismiss()
+                                } catch (c: kotlinx.coroutines.CancellationException) { throw c }
+                                catch (e: Exception) { error = e.message ?: "Could not queue download" }
                             }
                         },
                         enabled = selected != null,

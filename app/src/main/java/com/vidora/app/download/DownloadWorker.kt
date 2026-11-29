@@ -1,5 +1,8 @@
 package com.vidora.app.download
 
+import com.vidora.app.data.awaitResponse as awaitPodcastResponse
+import kotlinx.coroutines.ensureActive
+
 import android.app.Notification
 import android.content.Context
 import android.content.pm.ServiceInfo
@@ -52,6 +55,35 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
             runCatching { setForeground(foregroundInfo(record.video.title, 0, true)) }
             Graph.downloads.update(recordId, persist = true) { it.copy(status = DownloadStatus.RUNNING, error = null) }
 
+            if (record.video.url.startsWith(com.vidora.app.data.PodcastAudio.PREFIX)) {
+                val url = com.vidora.app.data.PodcastAudio.url(record.video.url)
+                val output = File(workDir, "podcast-audio")
+                val progress = Progress(recordId, record.video.title)
+                com.vidora.app.data.PodcastNetwork.client.newCall(okhttp3.Request.Builder().url(url).build()).awaitPodcastResponse().use { response ->
+                    check(response.isSuccessful) { "Podcast download failed (HTTP ${response.code})" }
+                    val body = response.body ?: error("Empty podcast audio")
+                    val type = body.contentType()?.toString().orEmpty()
+                    check(!type.startsWith("text/") && !type.contains("html")) { "Publisher returned a web page, not audio" }
+                    progress.total = body.contentLength().coerceAtLeast(0)
+                    require(progress.total <= 2L * 1024 * 1024 * 1024) { "Podcast audio exceeds 2 GiB" }
+                    body.byteStream().use { input -> output.outputStream().use { sink ->
+                        val buffer = ByteArray(65536)
+                        while (true) {
+                            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                            val n = input.read(buffer)
+                            if (n < 0) break
+                            require(progress.done.get() + n <= 2L * 1024 * 1024 * 1024) { "Podcast audio exceeds 2 GiB" }
+                            sink.write(buffer, 0, n); progress.add(n)
+                        }
+                    } }
+                }
+                check(output.length() > 0) { "Empty podcast audio" }
+                val uri = Storage.publish(applicationContext, output, record)
+                Graph.downloads.update(recordId, persist = true) { it.copy(status = DownloadStatus.COMPLETED, progress = 1f, uri = uri.toString(), downloadedBytes = output.length(), totalBytes = output.length(), speedBps = 0) }
+                notifyDone(record.video.title, success = true)
+                workDir.deleteRecursively()
+                return@withContext Result.success()
+            }
             val details = Graph.repository.stream(record.video.url, forceRefresh = true)
             val settings = Graph.settingsState.value
             val videoId = Graph.repository.videoId(record.video.url)

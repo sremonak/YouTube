@@ -113,6 +113,7 @@ class ContentRepository {
     // ---------------------------------------------------------------- stream
 
     suspend fun stream(url: String, forceRefresh: Boolean = false): StreamDetails = io {
+        if (url.startsWith(PodcastAudio.PREFIX)) return@io PodcastAudio.details(url)
         val now = System.currentTimeMillis()
         if (!forceRefresh) {
             streamCache.get(url)?.let { (time, details) ->

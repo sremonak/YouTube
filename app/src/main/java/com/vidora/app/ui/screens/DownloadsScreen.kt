@@ -227,7 +227,12 @@ private fun DownloadRow(record: DownloadRecord, onPlay: () -> Unit, onDelete: ()
             Text(record.video.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(2.dp))
             val statusText = when (record.status) {
-                DownloadStatus.QUEUED -> "Queued · waiting for worker / network"
+                DownloadStatus.QUEUED -> buildString {
+                    append(if (record.scheduledAt > 0) "Scheduled · " + java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(record.scheduledAt)) else "Queued")
+                    if (record.scheduledWifiOnly) append(" · unmetered Wi-Fi")
+                    if (record.requiresCharging) append(" · charging")
+                    append(" · awaiting Android")
+                }
                 DownloadStatus.RUNNING -> "${(record.progress * 100).toInt()}% · ${Format.bytes(record.downloadedBytes)} / ${Format.bytes(record.totalBytes)} · ${Format.speed(record.speedBps)}"
                 DownloadStatus.MUXING -> "Merging audio + video…"
                 DownloadStatus.COMPLETED -> "${if (record.kind == DownloadKind.AUDIO) "Audio" else "Video"} · ${record.qualityLabel} · ${Format.bytes(record.totalBytes)}"

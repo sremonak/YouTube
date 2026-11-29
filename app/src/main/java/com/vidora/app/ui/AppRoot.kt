@@ -89,6 +89,12 @@ import com.vidora.app.ui.screens.SubscriptionsScreen
 import com.vidora.app.ui.screens.VideoListScreen
 
 object Routes {
+    const val LISTENING_HUB = "listening-hub"
+    const val PODCASTS = "podcasts"
+    const val SCHEDULER = "download-scheduler"
+    const val AUDIO_PROFILES = "audio-profiles"
+    const val SAVED_QUEUES = "saved-queues"
+    const val SNAPSHOTS = "backup-snapshots"
     const val HOME = "home"
     const val SUBS = "subscriptions"
     const val DOWNLOADS = "downloads"
@@ -245,6 +251,12 @@ fun AppRoot(activity: MainActivity, settings: AppSettings) {
                 ) {
                 NavHost(nav, startDestination = Routes.HOME, modifier = Modifier.fillMaxSize()) {
                     composable(Routes.HOME) { HomeScreen(nav, actions, settings) }
+                    composable(Routes.LISTENING_HUB) { com.vidora.app.ui.screens.ListeningHubScreen(nav) }
+                    composable(Routes.PODCASTS) { com.vidora.app.ui.screens.PodcastsScreen(nav) }
+                    composable(Routes.SCHEDULER) { com.vidora.app.ui.screens.DownloadSchedulerScreen(nav) }
+                    composable(Routes.AUDIO_PROFILES) { com.vidora.app.ui.screens.AudioProfilesScreen(nav) }
+                    composable(Routes.SAVED_QUEUES) { com.vidora.app.ui.screens.SavedQueuesScreen(nav) }
+                    composable(Routes.SNAPSHOTS) { com.vidora.app.ui.screens.SnapshotsScreen(nav) }
                     composable(Routes.MUSIC) { com.vidora.app.ui.screens.MusicScreen(nav, actions) }
                     composable(Routes.MUSIC_DOWNLOADS) { DownloadsScreen(nav, initialAudio = true) }
                     composable(Routes.DEVICE_MEDIA) { com.vidora.app.ui.screens.DeviceLibraryScreen(nav) }
