@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -52,15 +53,17 @@ internal fun ToolPage(title: String, nav: NavHostController, help: String, conte
 @Composable
 internal fun ToolField(label: String, value: String, change: (String) -> Unit, limit: Int = 120, multiline: Boolean = false) {
     val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     OutlinedTextField(value, { change(it.take(limit)) }, label = { Text(label) }, singleLine = !multiline, minLines = if (multiline) 3 else 1,
         maxLines = if (multiline) 8 else 1, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }), modifier = Modifier.fillMaxWidth())
+        keyboardActions = KeyboardActions(onDone = { keyboard?.hide(); focus.clearFocus() }), modifier = Modifier.fillMaxWidth())
 }
 
 @Composable
 internal fun ToolOutput(text: String, name: String = "Orvixa.txt", mime: String = "text/plain") {
     val context = LocalContext.current
     val export = rememberToolExport(mime)
+    Column(Modifier.fillMaxWidth()) {
     SelectionContainer { Text(text, style = MaterialTheme.typography.bodyMedium) }
     Row {
         TextButton(onClick = {
@@ -72,6 +75,7 @@ internal fun ToolOutput(text: String, name: String = "Orvixa.txt", mime: String 
             catch (_: Exception) { Toast.makeText(context, "No sharing app available", Toast.LENGTH_SHORT).show() }
         }) { Text("Share") }
         TextButton(onClick = { export(name, text) }) { Text("Export") }
+    }
     }
 }
 

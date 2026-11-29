@@ -6,6 +6,9 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.core.content.FileProvider
+import androidx.core.view.WindowInsetsCompat
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.*
 import androidx.test.platform.app.InstrumentationRegistry
@@ -55,6 +58,17 @@ class FreeToolsGateTest {
     private fun enter(label: String, value: String) {
         compose.onNodeWithText(label).performScrollTo().performTextReplacement(value)
         compose.onNodeWithText(label).performImeAction()
+        compose.waitUntil(5000) {
+            var hidden = false
+            instrumentation.runOnMainSync {
+                val activity = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).firstOrNull()
+                val view = activity?.window?.decorView
+                val insets = view?.rootWindowInsets
+                hidden = insets == null || !WindowInsetsCompat.toWindowInsetsCompat(insets, view).isVisible(WindowInsetsCompat.Type.ime())
+            }
+            hidden
+        }
+        compose.waitForIdle()
     }
     private fun snapshot(name: String) {
         compose.waitForIdle()
@@ -130,6 +144,8 @@ class FreeToolsGateTest {
         enter("Licence / permitted use", "Written permission for this project")
         enter("Expiry YYYY-MM-DD (optional)", "2000-01-01"); enter("Evidence / notes", "Permission email retained by me")
         compose.onNodeWithText("Save record").performScrollTo().performClick()
+        snapshot("free-licence-save-result")
+        assertEquals(compose.onRoot(useUnmergedTree = true).printToString(), 1, Graph.library.data.value.creatorTools.licences.size)
         assertEquals("Permission email retained by me", Graph.library.data.value.creatorTools.licences.single().evidence)
         compose.onNodeWithText("Expired · 2000-01-01").performScrollTo().assertIsDisplayed()
         snapshot("free-licence-register")
@@ -153,8 +169,9 @@ class FreeToolsGateTest {
         enter("Title", "Open learning"); enter("Creator", "Example teacher"); enter("Source URL", "https://example.org/lesson")
         enter("Year (optional)", "2026"); enter("Timestamp HH:MM:SS (optional)", "00:01:20")
         compose.onNodeWithText("Generate citation").performScrollTo().performClick()
-        compose.onNodeWithText("Open learning — Example teacher (2026) (at 00:01:20)", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Open learning — Example teacher (2026) (at 00:01:20)", substring = true).performScrollTo()
         snapshot("free-source-citation")
+        compose.onNodeWithText("Open learning — Example teacher (2026) (at 00:01:20)", substring = true).assertIsDisplayed()
     }
     @Test fun incognitoPreventsSavingScriptsButDoesNotBlockEphemeralReading() = runBlocking<Unit> {
         Graph.settings.update { it.copy(incognito = true) }
