@@ -54,7 +54,9 @@ class ListeningHubUpgradeTest {
         val feed = PodcastParser.parse(rss, "https://example.org/feed")
         val queue = SavedQueue(name = "Evening", items = feed.episodes.map { it.video(feed.title) }, index = 1, positionMs = 42000, audioOnly = true).checked()
         val data = LibraryData(savedQueues = listOf(queue), podcasts = listOf(feed))
-        val restored = Json.decodeFromString(LibraryData.serializer(), Json.encodeToString(LibraryData.serializer(), data))
+        val encoded = Json.encodeToString(LibraryData.serializer(), data)
+        assertEquals(2, Regex("\"updatedAt\":").findAll(encoded).count())
+        val restored = Json.decodeFromString(LibraryData.serializer(), encoded)
         assertEquals(data, restored); assertEquals(1, restored.savedQueues.single().index); assertEquals(42000L, restored.savedQueues.single().positionMs)
         assertTrue(Json.decodeFromString(LibraryData.serializer(), "{}").savedQueues.isEmpty())
     }

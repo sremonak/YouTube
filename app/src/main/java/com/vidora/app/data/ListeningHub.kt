@@ -1,3 +1,5 @@
+@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+
 package com.vidora.app.data
 
 import kotlinx.serialization.Serializable
@@ -5,13 +7,13 @@ import java.util.UUID
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
 @Serializable
-data class PodcastSubscription(val url: String, val title: String, val episodes: List<PodcastEpisode>, val updatedAt: Long = System.currentTimeMillis())
+data class PodcastSubscription(val url: String, val title: String, val episodes: List<PodcastEpisode>, @kotlinx.serialization.EncodeDefault val updatedAt: Long = System.currentTimeMillis())
 @Serializable
 data class PodcastEpisode(val title: String, val audioUrl: String, val mime: String = "audio/mpeg", val description: String = "", val date: String = "", val duration: Long = 0) {
     fun video(show: String) = VideoItem(PodcastAudio.id(audioUrl, mime), title, uploader = show, duration = duration, uploadedText = date, platform = "Podcast")
 }
 @Serializable
-data class SavedQueue(val id: String = UUID.randomUUID().toString(), val name: String, val items: List<VideoItem>, val index: Int, val positionMs: Long, val audioOnly: Boolean, val updatedAt: Long = System.currentTimeMillis()) {
+data class SavedQueue(val id: String = UUID.randomUUID().toString(), val name: String, val items: List<VideoItem>, val index: Int, val positionMs: Long, val audioOnly: Boolean, @kotlinx.serialization.EncodeDefault val updatedAt: Long = System.currentTimeMillis()) {
     fun checked(): SavedQueue {
         require(name.trim().isNotEmpty() && name.length <= 80) { "Use a queue name of 1–80 characters" }
         require(items.isNotEmpty() && items.size <= 200 && index in items.indices) { "Queue must contain 1–200 items and a valid current item" }

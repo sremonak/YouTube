@@ -1,3 +1,5 @@
+@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+
 package com.vidora.app.data
 
 import android.content.Context
@@ -13,7 +15,7 @@ import java.util.Locale
 import java.util.UUID
 
 @Serializable
-data class LibrarySnapshot(val format: String = "orvixa-library", val version: Int = 1, val createdAt: Long = System.currentTimeMillis(), val library: LibraryData)
+data class LibrarySnapshot(val format: String = "orvixa-library", val version: Int = 1, @kotlinx.serialization.EncodeDefault val createdAt: Long = System.currentTimeMillis(), val library: LibraryData)
 
 data class SnapshotPreview(val snapshot: LibrarySnapshot) {
     val summary: String get() = snapshot.library.let { d ->

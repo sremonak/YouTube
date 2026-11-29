@@ -377,6 +377,8 @@ internal fun DeveloperCard(profile: AboutRepository.Developer?, open: (String) -
         profile?.fields.orEmpty().filter { (key, value) -> value.isNotBlank() && key != "verified" }.mapValues { (_, value) -> value.replace("Vidora", "Orvixa") }, "", 0)
     val context = LocalContext.current
     var bigPhoto by remember { mutableStateOf(false) }
+    val portrait = painterResource(R.drawable.developer_portrait)
+    val livePhoto = profile?.photoUrl?.takeIf { it.startsWith("https://") }
     GlassCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("DEVELOPER", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -389,7 +391,7 @@ internal fun DeveloperCard(profile: AboutRepository.Developer?, open: (String) -
                     .padding(3.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface).padding(3.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Image(painterResource(R.drawable.developer_portrait), "Developer photo",
+                AsyncImage(model = livePhoto, contentDescription = "Developer photo", placeholder = portrait, error = portrait, fallback = portrait,
                     contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                     modifier = Modifier.fillMaxSize().clip(CircleShape).clickable { bigPhoto = true })
             }
@@ -466,7 +468,7 @@ internal fun DeveloperCard(profile: AboutRepository.Developer?, open: (String) -
     }
     if (bigPhoto) {
         androidx.compose.ui.window.Dialog(onDismissRequest = { bigPhoto = false }) {
-            Image(painterResource(R.drawable.developer_portrait), "Developer photo",
+            AsyncImage(model = livePhoto, contentDescription = "Developer photo", placeholder = portrait, error = portrait, fallback = portrait,
                 contentScale = androidx.compose.ui.layout.ContentScale.Fit,
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).clickable { bigPhoto = false })
         }
