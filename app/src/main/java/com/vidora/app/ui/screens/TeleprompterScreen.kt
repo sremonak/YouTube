@@ -6,7 +6,8 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -28,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import com.vidora.app.Graph
 import com.vidora.app.data.PrompterScript
+import com.vidora.app.data.PrompterChunks
 import com.vidora.app.ui.theme.GlassAlertDialog
 
 @Composable
@@ -81,7 +83,8 @@ fun TeleprompterScreen(nav: NavHostController) {
 
 @Composable
 internal fun PrompterReader(text: String, title: String, close: () -> Unit) {
-    val scroll = rememberScrollState()
+    val scroll = rememberLazyListState()
+    val chunks = remember(text) { PrompterChunks.split(text) }
     var playing by remember { mutableStateOf(false) }
     val dragged by scroll.interactionSource.collectIsDraggedAsState()
     LaunchedEffect(dragged) { if (dragged) playing = false }
@@ -101,14 +104,14 @@ internal fun PrompterReader(text: String, title: String, close: () -> Unit) {
     BackHandler { close() }
     LaunchedEffect(playing) {
         if (playing) {
-            if (scroll.value >= scroll.maxValue) scroll.scrollTo(0)
+            if (!scroll.canScrollForward) scroll.scrollToItem(0)
             var previous = withFrameNanos { it }
             while (playing) {
                 val now = withFrameNanos { it }
                 val dt = ((now - previous) / 1_000_000_000f).coerceIn(0f, 0.1f)
                 previous = now
                 scroll.scrollBy(speed * density * dt)
-                if (scroll.value >= scroll.maxValue) playing = false
+                if (!scroll.canScrollForward) playing = false
             }
         }
     }
@@ -119,8 +122,12 @@ internal fun PrompterReader(text: String, title: String, close: () -> Unit) {
             TextButton(onClick = { mirror = !mirror }) { Text(if (mirror) "Unmirror" else "Mirror", color = Color.White) }
         }
         Box(Modifier.weight(1f).fillMaxWidth().testTag("prompter-reading-area")) {
-            Text(text, color = Color.White, fontSize = font.sp, lineHeight = (font * 1.6f).sp,
-                modifier = Modifier.fillMaxWidth().verticalScroll(scroll).graphicsLayer { scaleX = if (mirror) -1f else 1f }.padding(vertical = 40.dp))
+            LazyColumn(state = scroll, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 40.dp)) {
+                items(chunks.size) { index ->
+                    Text(chunks[index], color = Color.White, fontSize = font.sp, lineHeight = (font * 1.6f).sp,
+                        modifier = Modifier.fillMaxWidth().graphicsLayer { scaleX = if (mirror) -1f else 1f })
+                }
+            }
         }
         Button(onClick = { playing = !playing }, modifier = Modifier.fillMaxWidth()) { Text(if (playing) "Pause scrolling" else "Start scrolling") }
         Text("Text size · ${font.toInt()}", color = Color.White)

@@ -144,7 +144,7 @@ class FreeToolsGateTest {
         enter("Media title", "Piano recording"); enter("Rights holder", "Original musician")
         enter("Licence / permitted use", "Written permission for this project")
         enter("Expiry YYYY-MM-DD (optional)", "2000-01-01"); enter("Evidence / notes", "Permission email retained by me")
-        compose.onNodeWithText("Save record").performScrollTo().performClick()
+        compose.onNodeWithText("Save record").assertIsDisplayed().performClick()
         snapshot("free-licence-save-result")
         assertEquals("Saving the form must create a record", 1, Graph.library.data.value.creatorTools.licences.size)
         assertEquals("Permission email retained by me", Graph.library.data.value.creatorTools.licences.single().evidence)

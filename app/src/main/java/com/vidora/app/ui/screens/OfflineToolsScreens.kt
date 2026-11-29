@@ -27,6 +27,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -41,7 +42,7 @@ import java.time.LocalDate
 internal fun ToolPage(title: String, nav: NavHostController, help: String, content: LazyListScope.() -> Unit) {
     var info by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
-        Row {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { PersonalHeader(title, nav) }
             IconButton(onClick = { info = true }) { Icon(Icons.Rounded.Info, "Tool information") }
         }

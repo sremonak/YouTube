@@ -124,3 +124,23 @@ data class VideoCitation(val title: String, val creator: String, val source: Str
         }
     }
 }
+
+/** Small text layouts prevent a long script at large type sizes exceeding Android layout limits. */
+object PrompterChunks {
+    fun split(text: String, limit: Int = 1000): List<String> {
+        require(limit in 100..2000)
+        val result = mutableListOf<String>()
+        var start = 0
+        while (start < text.length) {
+            var end = minOf(start + limit, text.length)
+            if (end < text.length) {
+                val space = text.lastIndexOf(' ', end - 1)
+                if (space >= start + limit / 2) end = space + 1
+                if (end > start && Character.isHighSurrogate(text[end - 1])) end--
+            }
+            result += text.substring(start, end)
+            start = end
+        }
+        return result
+    }
+}

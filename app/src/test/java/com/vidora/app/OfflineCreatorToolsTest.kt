@@ -58,6 +58,13 @@ class OfflineCreatorToolsTest {
         assertTrue(c.copy(title = "A [test]").render("Markdown").contains("A \\[test\\]"))
         listOf(c.copy(source = "file:///secret"), c.copy(source = "https://user:pass@example.org"), c.copy(timestamp = "00:99:00"), c.copy(year = "26")).forEach { assertTrue(runCatching { it.render("Plain text") }.isFailure) }
     }
+    @Test fun longPrompterChunksRetainEveryCharacterAndKeepSurrogatesTogether() {
+        val text = ("Read clearly. ".repeat(80) + "\uD83C\uDFB5").repeat(50).take(50000)
+        val chunks = PrompterChunks.split(text)
+        assertEquals(text, chunks.joinToString(""))
+        assertTrue(chunks.all { it.length <= 1000 })
+        assertTrue(chunks.dropLast(1).none { Character.isHighSurrogate(it.last()) })
+    }
     @Test fun invalidCreatorRecordsCannotPassSnapshotPreview() {
         val invalid = LibraryData(creatorTools = CreatorToolsData(journal = listOf(VideoJournalEntry(title = "bad", date = "yesterday"))))
         assertTrue(runCatching { SnapshotCodec.preview(SnapshotCodec.encode(invalid)) }.isFailure)
