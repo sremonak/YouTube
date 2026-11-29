@@ -52,7 +52,12 @@ object ExternalCaptionTiming {
     fun at(cues: List<TranscriptCue>, positionMs: Long, offsetMs: Long): String {
         val time = positionMs - offsetMs.coerceIn(-60_000, 60_000)
         // Captions are sorted by the bounded parser; preserve simultaneous lines.
-        val index = cues.binarySearch { it.startMs.compareTo(time) }.let { if (it >= 0) it else -it - 2 }
+        var low = 0; var high = cues.size
+        while (low < high) {
+            val middle = (low + high) ushr 1
+            if (cues[middle].startMs <= time) low = middle + 1 else high = middle
+        }
+        val index = low - 1
         if (index < 0) return ""
         return cues.subList((index - 15).coerceAtLeast(0), index + 1)
             .filter { time >= it.startMs && time < it.endMs }.joinToString("\n") { it.text }

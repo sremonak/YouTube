@@ -52,7 +52,7 @@ fun StorageManagerScreen(nav: NavHostController) {
             }
         }
         selected = selected.intersect(candidates.map { it.id }.toSet())
-        cacheBytes = MediaCache.usedBytes()
+        cacheBytes = withContext(Dispatchers.IO) { runCatching { MediaCache.get(context).cacheSpace }.getOrDefault(0L) }
     }
     val chosen = entries.filter { it.record.id in selected }
     com.vidora.app.ui.theme.GlassPage(header = {

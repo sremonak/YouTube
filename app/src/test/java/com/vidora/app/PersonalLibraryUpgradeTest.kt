@@ -44,6 +44,7 @@ class PersonalLibraryUpgradeTest {
         assertEquals("Second", ExternalCaptionTiming.at(cues, 3500, -1000))
         assertEquals("", ExternalCaptionTiming.at(cues, 6000, 0))
         assertEquals("", ExternalCaptionTiming.at(emptyList(), 0, 0))
+        assertEquals("First\nOverlap", ExternalCaptionTiming.at(listOf(cues.first(), cues.first().copy(text = "Overlap")), 1000, 0))
     }
     @Test fun measuredDailyRangesExcludeFutureMalformedAndExpiredDates() {
         val today = LocalDate.of(2026, 11, 21)
