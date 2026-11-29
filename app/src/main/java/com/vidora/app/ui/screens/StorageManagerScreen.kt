@@ -57,7 +57,7 @@ fun StorageManagerScreen(nav: NavHostController) {
     val chosen = entries.filter { it.record.id in selected }
     com.vidora.app.ui.theme.GlassPage(header = {
         PersonalHeader("Storage manager", nav)
-        Text("Playback cache: ${Format.bytes(cacheBytes)}", Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.titleMedium)
+        Text("Playback cache: ${if (cacheBytes == 0L) "0 B" else Format.bytes(cacheBytes)}", Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.titleMedium)
         Row(Modifier.padding(horizontal = 8.dp)) {
             TextButton(enabled = !busy, onClick = { clearCache = true }) { Text("Clear playback cache") }
             TextButton(enabled = !busy, onClick = { revision++ }) { Text("Refresh sizes") }
@@ -76,7 +76,7 @@ fun StorageManagerScreen(nav: NavHostController) {
             }
         }
     }
-    if (confirm) GlassAlertDialog(onDismissRequest = { confirm = false }, title = { Text("Delete ${chosen.size} download files?") },
+    if (confirm) GlassAlertDialog(onDismissRequest = { confirm = false }, title = { Text("Delete download files (${chosen.size})?") },
         text = { Text(chosen.take(8).joinToString("\n") { it.record.fileName } +
             "\n\nKnown size: ${Format.bytes(chosen.sumOf { it.bytes ?: 0 })}. Unknown sizes are not included. This permanently deletes these files and their download entries. Active/playing or shared-with-unselected files are protected. Failed deletions keep their records.") },
         confirmButton = { TextButton(onClick = {

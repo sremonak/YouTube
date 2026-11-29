@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -157,7 +158,7 @@ fun SmartPlaylistsScreen(nav: NavHostController) {
                         modifier = Modifier.clickable { selected = preset.id })
                 }
                 if (rule != null) {
-                    item { Text("${rule.name} · ${videos.size} matches", Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium) }
+                    item { Text("${rule.name} · Matches: ${videos.size}", Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium) }
                     if (videos.isNotEmpty()) item { TextButton(onClick = { play(videos.first()) }) { Text("Play matching") } }
                     items(videos, key = { "v:${it.url}" }) { video ->
                         ListItem(headlineContent = { Text(video.title) }, supportingContent = { Text(video.uploader.orEmpty()) }, modifier = Modifier.clickable { play(video) })
@@ -207,7 +208,9 @@ fun ListeningDashboardScreen(nav: NavHostController) {
     fun duration(ms: Long) = "${ms / 3_600_000}h ${(ms / 60_000) % 60}m ${(ms / 1000) % 60}s"
     com.vidora.app.ui.theme.GlassPage(header = {
         PersonalHeader("Watch & listening time", nav)
-        Row(Modifier.padding(horizontal = 16.dp)) { listOf(1, 7, 30, 90).forEach { n -> FilterChip(count == n, { count = n }, label = { Text(if (n == 1) "Today" else "$n days") }, modifier = Modifier.padding(end = 6.dp)) } }
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(listOf(1, 7, 30, 90)) { n -> FilterChip(count == n, { count = n }, label = { Text(if (n == 1) "Today" else "$n days") }) }
+        }
     }) {
         LazyColumn(contentPadding = PaddingValues(top = com.vidora.app.ui.theme.topChromePadding(), bottom = com.vidora.app.ui.theme.bottomChromePadding())) {
             item { Text("Measured device playback since this feature was enabled, not old history or video lengths. Pauses, buffering, background process gaps and incognito are excluded. Speed and seeking do not inflate time. Up to 90 days, local only.", Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall) }

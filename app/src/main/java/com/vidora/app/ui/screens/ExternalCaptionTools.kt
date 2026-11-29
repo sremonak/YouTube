@@ -51,7 +51,7 @@ internal fun ExternalCaptionSheet(state: PlayerUiState, dismiss: () -> Unit) {
             item { TextButton(enabled = !busy, onClick = { picker.launch(arrayOf("text/*", "application/x-subrip", "application/octet-stream")) }) { Text("Choose subtitle file") } }
             if (busy) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
             if (state.externalCaptionName != null) {
-                item { Text("${state.externalCaptionName} · ${state.externalCaptionCues.size} cues") }
+                item { Text("${state.externalCaptionName} · Cues: ${state.externalCaptionCues.size}") }
                 item { Text("Delay: ${state.externalCaptionOffsetMs} ms", Modifier.padding(vertical = 12.dp), style = MaterialTheme.typography.titleMedium) }
                 item { Text("Positive delay shows captions later; negative shows them earlier. Range ±60 seconds.", style = MaterialTheme.typography.bodySmall) }
                 item { Row {

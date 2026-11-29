@@ -496,6 +496,8 @@ class CollectionUpgradeGateTest {
         val recorded = Graph.library.data.value.listeningDays.sumOf { it.videoMs + it.audioMs }
         assertTrue("Measured elapsed playback was flushed", recorded in 500..7000)
         screen { ListeningDashboardScreen(it) }
+        compose.onNodeWithText("90 days").performScrollTo().assertHeightIsAtMost(48.dp).performClick()
+        compose.onNodeWithText("7 days").performScrollTo().performClick()
         snapshot("personal-listening-totals")
         runBlocking { Graph.settings.update { it.copy(incognito = true) } }
         compose.waitForIdle()
