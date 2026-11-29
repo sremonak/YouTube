@@ -396,6 +396,8 @@ class CollectionUpgradeGateTest {
         compose.waitUntil(5000) { compose.onAllNodesWithText("Quadratic example").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Find in transcript").performTextReplacement("quadratic")
         compose.onNodeWithText("Final practice").assertDoesNotExist()
+        compose.onNodeWithText("Find in transcript").performImeAction()
+        compose.onNodeWithText("Quadratic example").assertIsDisplayed()
         snapshot("orvixa-transcript")
         compose.onNodeWithText("Quadratic example").performClick()
         instrumentation.runOnMainSync {
