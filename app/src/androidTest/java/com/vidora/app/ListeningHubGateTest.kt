@@ -89,6 +89,14 @@ class ListeningHubGateTest {
         assertEquals(DownloadStatus.CANCELLED, Graph.downloads.get(record.id)?.status)
         assertEquals(WorkInfo.State.CANCELLED, manager.getWorkInfosForUniqueWork(record.id).get().single().state)
     }
+    @Test fun nativePodcastDownloadSheetShowsScrollableTimeAndConstraintControls() {
+        val video = feed.episodes.first().video(feed.title)
+        screen { com.vidora.app.ui.DownloadSheet(video, {}, alwaysShowOptions = true) }
+        compose.waitUntil(5000) { compose.onAllNodesWithText("Choose start time").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Only while charging").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Download Original · MP3").performScrollTo().assertIsDisplayed()
+        snapshot("hub-download-options")
+    }
     @Test fun audioProfileActuallyUpdatesPlayerAndPersistedSettings() = runBlocking {
         screen { AudioProfilesScreen(it) }
         compose.onNodeWithText("Podcast").performClick()

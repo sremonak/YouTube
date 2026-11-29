@@ -8,7 +8,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 data class PodcastSubscription(val url: String, val title: String, val episodes: List<PodcastEpisode>, val updatedAt: Long = System.currentTimeMillis())
 @Serializable
 data class PodcastEpisode(val title: String, val audioUrl: String, val mime: String = "audio/mpeg", val description: String = "", val date: String = "", val duration: Long = 0) {
-    fun video(show: String) = VideoItem(PodcastAudio.id(audioUrl), title, uploader = show, duration = duration, uploadedText = date, platform = "Podcast")
+    fun video(show: String) = VideoItem(PodcastAudio.id(audioUrl, mime), title, uploader = show, duration = duration, uploadedText = date, platform = "Podcast")
 }
 @Serializable
 data class SavedQueue(val id: String = UUID.randomUUID().toString(), val name: String, val items: List<VideoItem>, val index: Int, val positionMs: Long, val audioOnly: Boolean, val updatedAt: Long = System.currentTimeMillis()) {
@@ -31,19 +31,20 @@ enum class ListeningProfile(val label: String, val description: String, val spee
 /** Canonical self-contained IDs keep saved queues/backups playable even after unsubscribing. */
 object PodcastAudio {
     const val PREFIX = "orvixa-podcast:"
-    fun id(url: String): String {
+    fun id(url: String, mime: String = ""): String {
         require(TranscriptHttp.permittedUrl(url)) { "Podcast audio requires an HTTPS URL without credentials" }
-        return PREFIX + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(url.toByteArray(Charsets.UTF_8))
+        val suffix = when (mime.substringBefore(';').trim().lowercase()) { "audio/mp4", "audio/x-m4a" -> "m4a"; "audio/ogg", "audio/opus", "application/ogg" -> "ogg"; "audio/webm" -> "webm"; "audio/mpeg", "audio/mp3" -> "mp3"; else -> "" }
+        return PREFIX + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(url.toByteArray(Charsets.UTF_8)) + if (suffix.isNotBlank()) ".$suffix" else ""
     }
     fun url(id: String): String {
         require(id.startsWith(PREFIX) && id.length <= 16000) { "Invalid podcast episode" }
-        val url = String(java.util.Base64.getUrlDecoder().decode(id.removePrefix(PREFIX)), Charsets.UTF_8)
+        val url = String(java.util.Base64.getUrlDecoder().decode(id.removePrefix(PREFIX).substringBefore('.')), Charsets.UTF_8)
         require(TranscriptHttp.permittedUrl(url)) { "Podcast audio requires HTTPS" }
         return url
     }
     fun details(id: String): StreamDetails {
         val url = url(id)
-        val ext = url.toHttpUrl().encodedPath.substringAfterLast('.').lowercase()
+        val ext = if (id.removePrefix(PREFIX).contains('.')) id.substringAfterLast('.') else url.toHttpUrl().encodedPath.substringAfterLast('.').lowercase()
         val suffix = when (ext) { "m4a", "mp4" -> "m4a"; "ogg", "opus" -> "ogg"; "webm" -> "webm"; else -> "mp3" }
         val mime = when (suffix) { "m4a" -> "audio/mp4"; "ogg" -> "audio/ogg"; "webm" -> "audio/webm"; else -> "audio/mpeg" }
         return StreamDetails(VideoItem(id, "", platform = "Podcast"), "Native RSS podcast audio. Respect the publisher's licence.", -1, -1,

@@ -35,6 +35,9 @@ class ListeningHubUpgradeTest {
         assertEquals("audio/mpeg", PodcastAudio.details(id).audioStreams.single().mime)
         listOf("http://example.org/a", "file:///tmp/a", "https://user:password@example.org/a").forEach { assertTrue(runCatching { PodcastAudio.id(it) }.isFailure) }
         assertTrue(runCatching { PodcastAudio.url("youtube:abc") }.isFailure)
+        val m4a = PodcastAudio.id("https://cdn.example.org/episode?id=123", "audio/mp4")
+        assertEquals("audio/mp4", PodcastAudio.details(m4a).audioStreams.single().mime)
+        assertEquals("m4a", PodcastAudio.details(m4a).audioStreams.single().suffix)
     }
     @Test fun profilesSetSpeedEqAndSilenceWithoutChangingPrivacyOrLibrarySettings() {
         val start = AppSettings(incognito = true, saveHistory = false, defaultSpeed = 2f, volumeBoost = 1000, bassBoost = 500)

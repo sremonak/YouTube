@@ -16,6 +16,14 @@ Ad-free YouTube with background play, downloads and a clean **glass** design.
 - Optional YouTube sign-in for your own feeds
 - iPhone-style icons and glass UI everywhere
 
+## Podcast & Listening Hub
+Open **You → Listening hub** for native RSS subscriptions and episode search, scheduled downloads, Music/Podcast/Study audio profiles, multiple named queues and dated backup snapshots.
+
+- Podcast feeds and audio must use public HTTPS. Some publishers restrict access; an RSS link is not a licence to redistribute audio.
+- Scheduled downloads use Android WorkManager. The selected time is an earliest start, not an exact alarm; network, charging and battery restrictions can defer work.
+- Saved queues retain their item order, current item and position when you save them. Save again to update progress. They are independent of playlists.
+- Snapshot folders are user-selected. Restore shows a summary and requires confirmation before replacing the library. Snapshots contain personal history and are not encrypted; they do not contain media files or login credentials.
+
 ## For our users
 Orvixa brings video, Music, device media and listening tools together. Personal library data stays on your device unless you explicitly export or share it. Platform restrictions and content availability can vary. Never share passwords or sign-in codes when requesting support.
 

@@ -581,7 +581,7 @@ class ContentRepository {
     fun isPlaylistUrl(url: String): Boolean =
         runCatching { service.playlistLHFactory.acceptUrl(url) }.getOrDefault(false)
 
-    fun videoId(url: String): String? = if (GuestSources.supported(url)) null else runCatching { service.streamLHFactory.getId(url) }.getOrNull()
+    fun videoId(url: String): String? = if (url.startsWith(PodcastAudio.PREFIX) || GuestSources.supported(url)) null else runCatching { service.streamLHFactory.getId(url) }.getOrNull()
 
     private fun toEntry(item: InfoItem): Entry? = when (item) {
         is StreamInfoItem -> Entry.Video(

@@ -191,15 +191,20 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
             workDir.deleteRecursively()
             Result.success()
         } catch (c: CancellationException) {
-            Graph.downloads.update(recordId, persist = true) { it.copy(status = DownloadStatus.CANCELLED, speedBps = 0) }
+            Graph.downloads.update(recordId, persist = true) {
+                // WorkManager also cancels a running coroutine when constraints stop being met.
+                // Only an explicit user cancellation is terminal; constraint stops remain pending.
+                it.copy(status = if (it.status == DownloadStatus.CANCELLED) DownloadStatus.CANCELLED else DownloadStatus.QUEUED, speedBps = 0)
+            }
             workDir.deleteRecursively()
             throw c
         } catch (t: Throwable) {
+            val willRetry = runAttemptCount < 2 && t is IOException
             Graph.downloads.update(recordId, persist = true) {
-                it.copy(status = DownloadStatus.FAILED, error = t.message ?: t.javaClass.simpleName, speedBps = 0)
+                it.copy(status = if (willRetry) DownloadStatus.QUEUED else DownloadStatus.FAILED, error = t.message ?: t.javaClass.simpleName, speedBps = 0)
             }
-            notifyDone(record.video.title, success = false)
-            if (runAttemptCount < 2 && t is IOException) Result.retry() else Result.failure()
+            if (!willRetry) notifyDone(record.video.title, success = false)
+            if (willRetry) Result.retry() else Result.failure()
         }
     }
 
