@@ -65,6 +65,7 @@ class ListeningHubGateTest {
         snapshot("hub-overview")
         compose.onNodeWithText("Podcasts").performClick()
         compose.onNodeWithText("Search subscribed episodes").performScrollTo().performTextInput("Quiet")
+        compose.onNodeWithText("Search subscribed episodes").performImeAction()
         compose.onNodeWithText("Quiet learning episode").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Second episode").assertDoesNotExist()
         snapshot("hub-podcasts")
@@ -103,6 +104,12 @@ class ListeningHubGateTest {
         compose.waitUntil(5000) { Graph.player.state.value.speed == 1.2f }
         val s = Graph.settings.flow.first { ListeningProfile.PODCAST.matches(it) }
         assertTrue(s.skipSilence); assertTrue(s.eqEnabled)
+        instrumentation.runOnMainSync {
+            assertEquals(1.2f, Graph.player.exoPlayer.playbackParameters.speed, 0.001f)
+            assertTrue(Graph.player.exoPlayer.skipSilenceEnabled)
+        }
+        compose.onNodeWithText("Podcast applied").assertIsDisplayed()
+        compose.onNodeWithText("Could not save audio profile").assertDoesNotExist()
         snapshot("hub-audio-profiles")
     }
     @Test fun namedQueueRestoresCurrentEpisodeAndPositionFromDownloadedNativeAudio() {

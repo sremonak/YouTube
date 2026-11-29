@@ -6,6 +6,12 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,6 +31,7 @@ import com.vidora.app.download.*
 import com.vidora.app.ui.DownloadSheet
 import com.vidora.app.ui.Routes
 import com.vidora.app.ui.theme.GlassAlertDialog
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -54,6 +61,8 @@ fun ListeningHubScreen(nav: NavHostController) {
 fun PodcastsScreen(nav: NavHostController) {
     val data by Graph.library.data.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     var url by rememberSaveable { mutableStateOf("") }
     var query by rememberSaveable { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
@@ -63,7 +72,7 @@ fun PodcastsScreen(nav: NavHostController) {
     fun load(feedUrl: String) {
         if (busy) return
         busy = true
-        scope.launch {
+        scope.launch(Dispatchers.Main.immediate) {
             try { val feed = PodcastNetwork.load(feedUrl.trim()); Graph.library.savePodcast(feed); message = "Updated ${feed.title} · ${feed.episodes.size} episodes"; url = "" }
             catch (c: CancellationException) { throw c }
             catch (e: Exception) { message = e.message ?: "Could not load feed" }
@@ -78,7 +87,9 @@ fun PodcastsScreen(nav: NavHostController) {
         PersonalHeader("Podcasts", nav)
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { Text("Native publisher RSS feeds, separate from YouTube. HTTPS public audio only. Subscribe to a publisher's feed, not a website or episode page.", style = MaterialTheme.typography.bodyMedium) }
-            item { OutlinedTextField(url, { url = it }, label = { Text("HTTPS RSS feed URL") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+            item { OutlinedTextField(url, { url = it }, label = { Text("HTTPS RSS feed URL") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = { keyboard?.hide(); focus.clearFocus(); load(url) }), modifier = Modifier.fillMaxWidth()) }
             item { Button(onClick = { load(url) }, enabled = !busy && url.isNotBlank()) { Text(if (busy) "Loading feed…" else "Subscribe / update") } }
             if (message.isNotBlank()) item { Text(message, color = MaterialTheme.colorScheme.primary) }
             items(data.podcasts, key = { it.url }) { feed ->
@@ -88,7 +99,9 @@ fun PodcastsScreen(nav: NavHostController) {
                     Row { TextButton(onClick = { load(feed.url) }, enabled = !busy) { Text("Refresh") }; TextButton(onClick = { remove = feed }) { Text("Unsubscribe") } }
                 } }
             }
-            item { OutlinedTextField(query, { query = it }, label = { Text("Search subscribed episodes") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+            item { OutlinedTextField(query, { query = it }, label = { Text("Search subscribed episodes") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); focus.clearFocus() }), modifier = Modifier.fillMaxWidth()) }
             item { Text("${episodes.size} episodes", style = MaterialTheme.typography.titleMedium) }
             if (episodes.isEmpty()) item { Text(if (data.podcasts.isEmpty()) "Add a feed to start your podcast library." else "No matching episodes. Try another search.") }
             items(episodes, key = { (f, e) -> f.url + "|" + e.audioUrl }) { (feed, episode) ->
@@ -124,7 +137,7 @@ fun AudioProfilesScreen(nav: NavHostController) {
             item { Text("Apply a coordinated speed, equalizer and silence setting to the current player and future playback. You can still adjust each setting manually. EQ depends on device support; Bluetooth/offload paths may bypass it.") }
             items(ListeningProfile.entries) { p ->
                 HubCard(p.label + if (p.matches(settings)) " · selected" else "", p.description) {
-                    scope.launch {
+                    scope.launch(Dispatchers.Main.immediate) {
                         try { Graph.settings.update(p::apply); Graph.player.setSpeed(p.speed); status = "${p.label} applied" }
                         catch (c: CancellationException) { throw c }
                         catch (_: Exception) { status = "Could not save audio profile" }
@@ -251,7 +264,7 @@ fun SnapshotsScreen(nav: NavHostController) {
     fun task(block: suspend () -> Unit) {
         if (busy) return
         busy = true
-        scope.launch {
+        scope.launch(Dispatchers.Main.immediate) {
             try { block() }
             catch (c: CancellationException) { throw c }
             catch (e: Exception) { status = e.message ?: "Snapshot operation failed" }
