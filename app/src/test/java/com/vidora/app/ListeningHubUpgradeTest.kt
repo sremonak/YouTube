@@ -24,7 +24,7 @@ class ListeningHubUpgradeTest {
         assertEquals(1, f.episodes.size); assertEquals("2026-11-21", f.episodes.single().date)
     }
     @Test fun rejectsDtdEntitiesOversizeEmptyAndHtml() {
-        listOf("<!DOCTYPE rss [<!ENTITY x SYSTEM 'file:///etc/passwd'>]><rss/>", "<html><body>site</body></html>", "<rss><channel/></rss>", " ".repeat(PodcastParser.MAX_BYTES + 1)).forEach { bad ->
+        listOf("<!DOCTYPE rss [<!ENTITY x SYSTEM 'file:///etc/passwd'>]><rss/>", "<html><body>site</body></html>", "<rss><channel/></rss>", "<rss>" + "<nested>".repeat(100) + "x" + "</nested>".repeat(100) + "</rss>", " ".repeat(PodcastParser.MAX_BYTES + 1)).forEach { bad ->
             assertTrue(runCatching { PodcastParser.parse(bad, "https://example.org/feed") }.isFailure)
         }
     }
@@ -33,6 +33,8 @@ class ListeningHubUpgradeTest {
         val id = PodcastAudio.id(url)
         assertEquals(url, PodcastAudio.url(id))
         assertEquals("audio/mpeg", PodcastAudio.details(id).audioStreams.single().mime)
+        assertEquals("Original · MP3", Downloads.audioChoices(PodcastAudio.details(id)).single().label)
+        assertEquals("MP3 audio", Downloads.audioChoices(PodcastAudio.details(id)).single().detail)
         listOf("http://example.org/a", "file:///tmp/a", "https://user:password@example.org/a").forEach { assertTrue(runCatching { PodcastAudio.id(it) }.isFailure) }
         assertTrue(runCatching { PodcastAudio.url("youtube:abc") }.isFailure)
         val m4a = PodcastAudio.id("https://cdn.example.org/episode?id=123", "audio/mp4")

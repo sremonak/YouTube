@@ -33,9 +33,9 @@ sealed class DownloadChoice {
     }
 
     data class Audio(val audio: AudioOption, override val approxBytes: Long) : DownloadChoice() {
-        override val label get() = "${audio.bitrateKbps} kbps"
+        override val label get() = if (audio.bitrateKbps > 0) "${audio.bitrateKbps} kbps" else "Original · ${audio.suffix.uppercase()}"
         override val detail get() = buildString {
-            append(if (audio.suffix == "webm") "Opus (WebM)" else "AAC (M4A)")
+            append(when (audio.suffix) { "webm" -> "Opus (WebM)"; "ogg" -> "Ogg audio"; "mp3" -> "MP3 audio"; else -> "AAC (M4A)" })
             audio.trackName?.let { append(" · ").append(it) }
         }
     }
