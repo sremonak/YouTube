@@ -318,7 +318,12 @@ class PlayerManager(private val context: Context, private val scope: CoroutineSc
 
     private suspend fun applySettings(s: AppSettings) = withContext(Dispatchers.Main) {
         val first = settings == AppSettings() && s != settings
+        val enteringPrivate = s.incognito && !settings.incognito
         settings = s
+        if (enteringPrivate) {
+            _state.value = _state.value.copy(speed = s.defaultSpeed)
+            exoPlayer.playbackParameters = PlaybackParameters(s.defaultSpeed)
+        }
         exoPlayer.skipSilenceEnabled = s.skipSilence
         effects.attach(exoPlayer.audioSessionId, s)
         Graph.repository.useAccountForRestricted = s.useAccountForRestricted
@@ -397,9 +402,11 @@ class PlayerManager(private val context: Context, private val scope: CoroutineSc
         resetNetworkAdaptation()
         tapAt = android.os.SystemClock.elapsedRealtime()
         val prefetched = Graph.repository.isStreamCached(item.url)
+        val nextSpeed = com.vidora.app.data.VideoSpeedMemory.next(Graph.library.data.value.videoSpeeds,
+            item.url, _state.value.current?.url, _state.value.speed, settings.defaultSpeed, settings.incognito)
         _state.value = _state.value.copy(
             startupMs = 0, extractMs = 0, startPrefetched = prefetched, playingCodec = null,
-            current = item, details = null, loading = true, error = null,
+            current = item, details = null, loading = true, error = null, speed = nextSpeed,
             queue = newQueue, queueIndex = index, localFile = false, segments = emptyList(),
             quality = null, audio = null, subtitle = null, audioTrackId = null, restored = false,
             playingHeight = 0,
@@ -465,7 +472,9 @@ class PlayerManager(private val context: Context, private val scope: CoroutineSc
         if (settings.saveHistory && !settings.incognito) Graph.library.addHistory(item)
         loadJob?.cancel()
         _state.value = PlayerUiState(
-            current = item, localFile = true, audioOnly = audioOnly, speed = _state.value.speed,
+            current = item, localFile = true, audioOnly = audioOnly,
+            speed = com.vidora.app.data.VideoSpeedMemory.next(Graph.library.data.value.videoSpeeds,
+                item.url, _state.value.current?.url, _state.value.speed, settings.defaultSpeed, settings.incognito),
             queue = listOf(item), queueIndex = 0,
             sleepTimerEndsAt = _state.value.sleepTimerEndsAt, sleepTimerElapsedAt = _state.value.sleepTimerElapsedAt,
             sleepAtEnd = _state.value.sleepAtEnd,
@@ -545,6 +554,11 @@ class PlayerManager(private val context: Context, private val scope: CoroutineSc
     }
 
     fun setSpeed(speed: Float) {
+        if (!com.vidora.app.data.VideoSpeedMemory.valid(speed)) return
+        val item = _state.value.current
+        if (!settings.incognito && item != null && com.vidora.app.data.VideoSpeedMemory.saved(Graph.library.data.value.videoSpeeds, item.url) != null) {
+            Graph.library.rememberVideoSpeed(item.url, speed)
+        }
         _state.value = _state.value.copy(speed = speed)
         exoPlayer.playbackParameters = PlaybackParameters(speed)
     }

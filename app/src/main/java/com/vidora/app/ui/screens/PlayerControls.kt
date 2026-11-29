@@ -482,6 +482,7 @@ internal fun PlayerSettingsSheet(state: PlayerUiState, openSheet: (Sheet) -> Uni
             SettingRow(Icons.Rounded.HighQuality, "Quality", state.qualityLabel) { go(Sheet.QUALITY) }
             SettingRow(Icons.Rounded.Speed, "Playback speed", if (state.speed == 1f) "Normal" else "${trimSpeedLabel(state.speed)}×") { go(Sheet.SPEED) }
             SettingRow(Icons.Rounded.ClosedCaption, "Captions", state.subtitle?.label ?: "Off") { go(Sheet.CAPTIONS) }
+            SettingRow(Icons.Rounded.ClosedCaption, "Search transcript", "Available caption tracks") { go(Sheet.TRANSCRIPT) }
             if (details != null && details.audioTracks.size > 1) {
                 SettingRow(Icons.Rounded.Translate, "Audio track", details.audioTracks.firstOrNull { it.id == state.audioTrackId }?.name ?: "Default") { go(Sheet.AUDIO) }
             }

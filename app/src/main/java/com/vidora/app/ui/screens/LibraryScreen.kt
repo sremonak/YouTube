@@ -237,6 +237,7 @@ fun LibraryScreen(nav: NavHostController, actions: VideoActions) {
                     }
                 }
             }
+            item { PlaylistFileControls(nav) }
             item {
                 if (library.playlists.isEmpty()) {
                     Text(stringResource(R.string.ui_create_playlists_from_any_video_s_menu_s), style = MaterialTheme.typography.bodyMedium,

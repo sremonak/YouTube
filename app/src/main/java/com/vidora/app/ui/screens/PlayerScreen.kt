@@ -142,7 +142,7 @@ import com.vidora.app.ui.components.VideoCard
 import com.vidora.app.util.Format
 import kotlinx.coroutines.delay
 
-internal enum class Sheet { NONE, QUALITY, SPEED, SLEEP, BOOKMARKS, SECTION, QUEUE, CAPTIONS, AUDIO, EQ, COMMENTS, PLAYLIST, STATS, SETTINGS, CHAPTERS, CAST }
+internal enum class Sheet { NONE, QUALITY, SPEED, SLEEP, BOOKMARKS, SECTION, QUEUE, CAPTIONS, TRANSCRIPT, AUDIO, EQ, COMMENTS, PLAYLIST, STATS, SETTINGS, CHAPTERS, CAST }
 
 @Composable
 fun PlayerScreen(
@@ -274,6 +274,7 @@ private fun LegacySheets(sheet: Sheet, state: PlayerUiState, actions: VideoActio
         Sheet.CAST -> CastSheet(onDismiss)
         Sheet.QUEUE -> QueueSheet(state, actions, onDismiss)
         Sheet.CAPTIONS -> CaptionsSheet(state, onDismiss)
+        Sheet.TRANSCRIPT -> TranscriptSheet(state, onDismiss)
         Sheet.AUDIO -> AudioTrackSheet(state, onDismiss)
         Sheet.EQ -> EqualizerSheet(onDismiss)
         Sheet.COMMENTS -> comments?.let { CommentsSheet(it, onSeek = { ms -> Graph.player.seekTo(ms) }, onDismiss = onDismiss) }
@@ -668,11 +669,26 @@ private fun QualitySheet(state: PlayerUiState, onDismiss: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SpeedSheet(current: Float, onDismiss: () -> Unit) {
+internal fun SpeedSheet(current: Float, onDismiss: () -> Unit) {
+    val library by Graph.library.data.collectAsState()
+    val settings by Graph.settingsState.collectAsState()
+    val player by Graph.player.state.collectAsState()
+    val url = player.current?.url
+    val remembered = !settings.incognito && com.vidora.app.data.VideoSpeedMemory.saved(library.videoSpeeds, url) != null
     val speeds = listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f)
     GlassBottomSheet(onDismissRequest = onDismiss) {
         com.vidora.app.ui.theme.SheetHeading(stringResource(R.string.ui_playback_speed))
         LazyColumn(Modifier.navigationBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp)) {
+            item {
+                ListItem(headlineContent = { Text("Remember speed for this video") },
+                    supportingContent = { Text(if (settings.incognito) "Unavailable in incognito" else "Local preference · later speed changes update this video") },
+                    trailingContent = { androidx.compose.material3.Switch(checked = !settings.incognito && remembered,
+                        enabled = !settings.incognito && url != null, onCheckedChange = { enabled ->
+                            if (!Graph.settingsState.value.incognito && url != null) {
+                                if (enabled) Graph.library.rememberVideoSpeed(url, current) else Graph.library.forgetVideoSpeed(url)
+                            }
+                        }) })
+            }
             items(speeds) { s ->
                 ListItem(
                     headlineContent = { Text(if (s == 1f) "Normal" else "${trimSpeed(s)}x") },

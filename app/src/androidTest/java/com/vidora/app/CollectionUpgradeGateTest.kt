@@ -2,6 +2,7 @@ package com.vidora.app
 
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState as collectAsStateForGate
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.*
@@ -60,6 +61,7 @@ class CollectionUpgradeGateTest {
         Graph.downloads.items.value.forEach { Graph.downloads.remove(it.id) }
         originalDownloads.forEach { Graph.downloads.upsert(it) }
         Graph.streamOverride = null
+        Graph.discoveryOverride = null
         Graph.settings.update { originalSettings }
     }
     private fun screen(content: @Composable (NavHostController) -> Unit) {
@@ -312,4 +314,92 @@ class CollectionUpgradeGateTest {
         } finally { instrumentation.runOnMainSync { Graph.player.exoPlayer.removeListener(listener) } }
     }
 
+
+    @Test fun portablePlaylistPreviewDoesNotMutateUntilConfirmedAndKeepsOriginals() {
+        val original = Graph.library.createPlaylistFrom("Original", listOf(gamma))
+        val file = PlaylistFiles.decode(PlaylistFiles.encode(LocalPlaylist("source", "Imported lessons", listOf(alpha, beta))))
+        screen {
+            var visible by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
+            if (visible) PlaylistImportPreview(file, { visible = false }) {
+                Graph.library.createPlaylistFrom(file.name, PlaylistFiles.videos(file)); visible = false
+            }
+            else androidx.compose.material3.TextButton(onClick = { visible = true }) { Text("Preview again") }
+        }
+        compose.onNodeWithText("Create playlist").assertIsDisplayed()
+        assertEquals(1, Graph.library.data.value.playlists.size)
+        snapshot("orvixa-playlist-preview")
+        compose.onNodeWithText("Cancel").performClick()
+        assertEquals(1, Graph.library.data.value.playlists.size)
+        compose.onNodeWithText("Preview again").performClick()
+        compose.onNodeWithText("Create playlist").performClick()
+        compose.waitUntil(5000) { Graph.library.data.value.playlists.size == 2 }
+        assertEquals(listOf(gamma), Graph.library.playlist(original)!!.videos)
+        assertEquals(listOf(alpha, beta), Graph.library.data.value.playlists.last().videos)
+    }
+
+    @Test fun savedSearchRestoresProviderAndFiltersAndRemainsSeparateFromHistory() {
+        val requested = java.util.concurrent.CopyOnWriteArrayList<String>()
+        Graph.discoveryOverride = DiscoveryRepository(
+            youtubeSearch = { _, _ -> error("Wrong provider") }, peerSearch = { error("Wrong provider") },
+            commonsSearch = { q -> requested += q; PageResult(listOf(Entry.Video(alpha), Entry.Video(gamma))) })
+        Graph.library.saveSearch(SavedSearch("study", "Long Commons lessons", "orvixa-filter-fixture", "COMMONS", "VIDEOS", "LONG", "ANY", true))
+        Graph.library.addSearch("Disposable history")
+        screen { SearchScreen(it, actions, "") }
+        compose.onNodeWithText("Saved searches (1)").performClick()
+        snapshot("orvixa-saved-searches")
+        compose.onNodeWithText("Long Commons lessons").performClick()
+        compose.waitUntil(10000) { requested.isNotEmpty() }
+        assertEquals("orvixa-filter-fixture", requested.first())
+        compose.onNodeWithText("Filters (3)").assertIsDisplayed()
+        compose.waitUntil(5000) { compose.onAllNodesWithText(gamma.title).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(alpha.title).assertDoesNotExist()
+        Graph.library.clearSearchHistory()
+        assertEquals(1, Graph.library.data.value.savedSearches.size)
+        runBlocking { Graph.settings.update { it.copy(incognito = true) } }
+        compose.onNodeWithText("Saved searches (1)").assertDoesNotExist()
+    }
+
+    @Test fun explicitSpeedMemoryAppliesOnlyToItsVideoAndIsIgnoredInPrivateMode() {
+        instrumentation.runOnMainSync { Graph.player.play(alpha, listOf(alpha, beta)) }
+        compose.waitUntil(10000) { Graph.player.state.value.details != null }
+        screen {
+            val state by Graph.player.state.collectAsStateForGate()
+            SpeedSheet(state.speed, {})
+        }
+        compose.onNode(isToggleable()).performClick()
+        compose.waitUntil(5000) { Graph.library.data.value.videoSpeeds.size == 1 }
+        compose.onNodeWithText("1.5x").performScrollTo().performClick()
+        compose.waitUntil(5000) { Graph.library.data.value.videoSpeeds.single().speed == 1.5f }
+        snapshot("orvixa-video-speed")
+        instrumentation.runOnMainSync { Graph.player.play(beta, listOf(alpha, beta)) }
+        compose.waitUntil(10000) { Graph.player.state.value.details != null }
+        assertEquals(1f, Graph.player.state.value.speed)
+        instrumentation.runOnMainSync { Graph.player.play(alpha, listOf(alpha, beta)) }
+        compose.waitUntil(10000) { Graph.player.state.value.details != null }
+        assertEquals(1.5f, Graph.player.state.value.speed)
+        runBlocking { Graph.settings.update { it.copy(incognito = true) } }
+        compose.waitUntil(5000) { Graph.player.state.value.speed == 1f }
+        instrumentation.runOnMainSync { Graph.player.setSpeed(2f) }
+        assertEquals(1.5f, Graph.library.data.value.videoSpeeds.single().speed)
+        compose.onNode(isToggleable()).assertIsNotEnabled()
+    }
+
+    @Test fun transcriptSearchUsesActualCueTimestampsToSeekTheOfflinePlayer() {
+        instrumentation.runOnMainSync { Graph.player.play(alpha) }
+        compose.waitUntil(10000) { Graph.player.state.value.details != null }
+        val track = SubtitleOption("https://example.com/fixture.vtt", "en", "English", false, "text/vtt")
+        val text = "WEBVTT\n\n00:00:12.345 --> 00:00:14.000\nQuadratic example\n\n00:00:25.000 --> 00:00:28.000\nFinal practice"
+        screen {
+            val state by Graph.player.state.collectAsStateForGate()
+            TranscriptSheet(state.copy(details = state.details?.copy(subtitles = listOf(track))), {}, { TranscriptParser.parse(text) })
+        }
+        compose.waitUntil(5000) { compose.onAllNodesWithText("Quadratic example").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Find in transcript").performTextReplacement("quadratic")
+        compose.onNodeWithText("Final practice").assertDoesNotExist()
+        snapshot("orvixa-transcript")
+        compose.onNodeWithText("Quadratic example").performClick()
+        instrumentation.runOnMainSync {
+            assertTrue("Timestamp seeks the actual player", Graph.player.exoPlayer.currentPosition in 12345..15500)
+        }
+    }
 }

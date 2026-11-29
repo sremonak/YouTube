@@ -107,6 +107,7 @@ fun LocalPlaylistScreen(nav: NavHostController, actions: VideoActions, id: Strin
             },
             colors = com.vidora.app.ui.theme.glassBarColors()
         )
+        PlaylistFileControls(nav, playlist)
         CollectionControls(query, { query = it }, order, { order = it }, length, { length = it }, visible.size)
         if (visible.isNotEmpty()) Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Button(onClick = { Graph.player.play(visible.first(), visible); nav.navigate(Routes.PLAYER) }) {

@@ -215,3 +215,40 @@ feature gates additionally inspect real manifest aliases/labels, edit/search/bac
 notes, pin/restore/discover Quick access, validate/extend timers, and listen for actual
 offline A–B rewind seeks before checking section reset. The original foreground
 watchdog, collection, shared visual and signed-upgrade gates remain mandatory.
+
+## Discovery / transcript upgrade
+
+Search has explicit local saved presets (query, provider, type, duration, date,
+hide-live) separate from automatic history. Saved presets are capped at 50 and
+hidden/blocked in incognito, including confirmation-time checks. Clearing search
+history leaves presets intact. Unknown future enum values fall back safely.
+
+Player settings → Search transcript loads only a selected existing caption track.
+WebVTT/SRT text is parsed into bounded plain-text timed cues; metadata and invalid
+intervals are ignored. Filtering never invents captions. Tapping a cue seeks the
+current video only. Empty/error/retry/language states are explicit. Requests use
+HTTPS without cookies/account headers/cache/redirects, reject private resolved
+addresses, cancel on sheet/track changes and read at most 1 MiB / 8,000 cues.
+Auto-generated tracks are labelled. Providers without captions or compatible timed
+text cannot produce a transcript; this is not speech recognition.
+
+Playback-speed memory is opt-in per video (at most 200), includes subsequent speed
+changes while opted in, applies on remote and local playback, and returns to the
+default when leaving a remembered video for an unremembered one. Unremembered
+session speeds otherwise keep their existing behavior. Incognito ignores saved
+speeds and blocks writes; entering it resets the current speed to the default.
+
+You → Playlists and individual playlists expose portable JSON files. The v1
+`orvixa-playlist` format carries ordered public video metadata, not history,
+account credentials, pins or private library ids. User-selected document IO runs
+off-main, capped at 1 MiB and 1,000 videos. Strict validation and duplicate URL
+removal precede a name/count/title/link preview. Cancel mutates nothing; explicit
+Create playlist appends an independent playlist and never restores/replaces the
+library or downloads content. Whole-library backups remain separate and compatible.
+
+`DiscoveryStudyUpgradeTest` covers parsers, bounds, unsafe inputs, old/new backup
+compatibility, fallback enums, cancellation, and scoped/private speed selection.
+`CollectionUpgradeGateTest` adds real Compose saved-preset restoration, import
+preview/cancel/confirm, explicit speed toggle and actual offline timestamp seeks.
+These deterministic offline gates do not certify live provider caption availability,
+private YouTube account behavior or physical Symphony OEM background behavior.

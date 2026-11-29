@@ -28,6 +28,8 @@ data class LibraryData(
     val playlists: List<LocalPlaylist> = emptyList(),
     val groups: List<SubscriptionGroup> = emptyList(),
     val bookmarks: List<PlaybackBookmark> = emptyList(),
+    val savedSearches: List<SavedSearch> = emptyList(),
+    val videoSpeeds: List<VideoSpeed> = emptyList(),
 )
 
 /** Explicit local timestamp, independent of resume/history measurements. Included in library backup. */
@@ -182,6 +184,19 @@ class LibraryStore(context: Context, private val scope: CoroutineScope) {
 
     fun removeSearch(query: String) = mutate { d -> d.copy(searchHistory = d.searchHistory - query) }
     fun clearSearchHistory() = mutate { it.copy(searchHistory = emptyList()) }
+
+    fun saveSearch(search: SavedSearch) = mutate { d ->
+        if (search.query.isBlank()) d else d.copy(savedSearches = (listOf(search.copy(
+            query = search.query.trim().take(300), label = search.label.trim().take(80).ifBlank { search.query.take(80) }
+        )) + d.savedSearches.filterNot { it.id == search.id }).take(50))
+    }
+    fun removeSavedSearch(id: String) = mutate { d -> d.copy(savedSearches = d.savedSearches.filterNot { it.id == id }) }
+
+    fun rememberVideoSpeed(url: String, speed: Float) = mutate { d ->
+        if (url.isBlank() || !VideoSpeedMemory.valid(speed)) d else d.copy(videoSpeeds =
+            (listOf(VideoSpeed(url, speed)) + d.videoSpeeds.filterNot { it.url == url }).take(200))
+    }
+    fun forgetVideoSpeed(url: String) = mutate { d -> d.copy(videoSpeeds = d.videoSpeeds.filterNot { it.url == url }) }
 
     // local playlists
     fun playlist(id: String): LocalPlaylist? = _data.value.playlists.firstOrNull { it.id == id }
