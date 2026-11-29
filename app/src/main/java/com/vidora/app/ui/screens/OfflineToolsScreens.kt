@@ -84,25 +84,35 @@ internal fun ToolOutput(text: String, name: String = "Orvixa.txt", mime: String 
 internal fun rememberToolExport(mime: String = "text/plain"): (String, String) -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var payload by remember { mutableStateOf("") }
+    var staged by rememberSaveable { mutableStateOf<String?>(null) }
     var exporting by remember { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(mime)) { uri ->
-        if (uri != null) {
-            val text = payload
+        val reference = staged
+        staged = null
+        if (reference != null) {
             exporting = true
             scope.launch(Dispatchers.Main.immediate) {
                 try {
-                    withContext(Dispatchers.IO) {
-                        (context.contentResolver.openOutputStream(uri, "wt") ?: error("Could not open destination")).use { it.write(text.toByteArray(Charsets.UTF_8)) }
-                    }
-                    Toast.makeText(context, "Exported", Toast.LENGTH_SHORT).show()
+                    ToolExports.finish(context, reference, uri)
+                    if (uri != null) Toast.makeText(context, "Exported", Toast.LENGTH_SHORT).show()
                 } catch (c: CancellationException) { throw c }
-                catch (_: Exception) { Toast.makeText(context, "Export failed; check the chosen folder", Toast.LENGTH_LONG).show() }
-                finally { payload = ""; exporting = false }
+                catch (e: Exception) { Toast.makeText(context, e.message ?: "Export failed", Toast.LENGTH_LONG).show() }
+                finally { exporting = false }
             }
-        } else payload = ""
+        }
     }
-    return { name, text -> if (!exporting) { payload = text; launcher.launch(name) } }
+    return { name, text -> if (!exporting && staged == null) {
+        exporting = true
+        scope.launch(Dispatchers.Main.immediate) {
+            try { staged = ToolExports.stage(context, text); launcher.launch(name) }
+            catch (c: CancellationException) { throw c }
+            catch (e: Exception) {
+                staged?.let { runCatching { ToolExports.finish(context, it, null) } }; staged = null
+                Toast.makeText(context, e.message ?: "Could not prepare export", Toast.LENGTH_LONG).show()
+            } finally { exporting = false }
+        }
+    } }
+
 }
 
 @Composable

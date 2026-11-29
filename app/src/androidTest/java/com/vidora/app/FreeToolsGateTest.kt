@@ -117,6 +117,19 @@ class FreeToolsGateTest {
         screen { MediaInspectorScreen(it) }
         compose.onNodeWithText("Choose media").assertIsDisplayed()
     }
+    @Test fun stagedExportsWriteRealUtf8AndCancellationRemovesOnlyPrivateStaging() = runBlocking<Unit> {
+        val text = "Orvixa · বাংলা · exact 0.30"
+        val reference = ToolExports.stage(context, text)
+        val target = File(context.cacheDir, "tool-export-result.txt")
+        val uri = FileProvider.getUriForFile(context, context.packageName + ".files", target)
+        ToolExports.finish(context, reference, uri)
+        assertEquals(text, target.readText())
+        assertFalse(File(File(context.cacheDir, "tool-exports"), reference).exists())
+        val cancelled = ToolExports.stage(context, "Cancelled")
+        ToolExports.finish(context, cancelled, null)
+        assertFalse(File(File(context.cacheDir, "tool-exports"), cancelled).exists())
+        assertEquals(text, target.readText())
+    }
     @Test fun journalPlaysItsRealRecordingAndDeletingOnlyRemovesTheEntry() {
         val file = fixture("journal-fixture.wav", "music-tone.wav")
         val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
