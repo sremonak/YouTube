@@ -6,6 +6,11 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -41,6 +46,8 @@ internal fun PersonalHeader(title: String, nav: NavHostController) {
 @Composable
 fun DeviceLibraryScreen(nav: NavHostController) {
     val context = LocalContext.current
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
     val library by Graph.library.data.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
@@ -77,7 +84,9 @@ fun DeviceLibraryScreen(nav: NavHostController) {
     val visible = library.deviceMedia.filter { PersonalLibrary.matchesName(it, query, kind == 1) && (kind != 2 || !it.audio) }.sortedBy { it.name.lowercase() }
     com.vidora.app.ui.theme.GlassPage(header = {
         PersonalHeader("On this device", nav)
-        OutlinedTextField(query, { query = it.take(300) }, label = { Text("Search device media") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+        OutlinedTextField(query, { query = it.take(300) }, label = { Text("Search device media") }, singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { focus.clearFocus(); keyboard?.hide() }), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
         Row(Modifier.padding(horizontal = 12.dp)) {
             listOf("All", "Audio", "Video").forEachIndexed { index, label -> FilterChip(selected = kind == index, onClick = { kind = index }, label = { Text(label) }, modifier = Modifier.padding(end = 8.dp)) }
         }

@@ -94,7 +94,9 @@ fun StorageManagerScreen(nav: NavHostController) {
                             else if (Storage.deleteChecked(context, record)) { Graph.downloads.remove(record.id); true } else false
                         }
                     }
-                } finally {
+                } catch (cancel: CancellationException) { throw cancel }
+                catch (_: Exception) { /* Failed IO never removes a record; report partial completion below. */ }
+                finally {
                     busy = false; selected = emptySet(); revision++
                     Toast.makeText(context, "Deleted $deleted of ${preview.size} files. Other files and refused deletions were kept.", Toast.LENGTH_LONG).show()
                 }
@@ -105,8 +107,11 @@ fun StorageManagerScreen(nav: NavHostController) {
         confirmButton = { TextButton(onClick = {
             clearCache = false; busy = true; Graph.player.stop()
             scope.launch {
+                var failed = false
                 try { withContext(Dispatchers.IO) { MediaCache.clear(context) }; cacheBytes = MediaCache.usedBytes() }
-                finally { busy = false; Toast.makeText(context, if (cacheBytes == 0L) "Playback cache cleared" else "Some cache remains in use; retry when playback is stopped", Toast.LENGTH_LONG).show() }
+                catch (cancel: CancellationException) { throw cancel }
+                catch (_: Exception) { failed = true }
+                finally { busy = false; Toast.makeText(context, if (!failed && cacheBytes == 0L) "Playback cache cleared" else "Some cache remains in use; retry when playback is stopped", Toast.LENGTH_LONG).show() }
             }
         }) { Text("Stop & clear cache") } }, dismissButton = { TextButton(onClick = { clearCache = false }) { Text("Cancel") } })
 }

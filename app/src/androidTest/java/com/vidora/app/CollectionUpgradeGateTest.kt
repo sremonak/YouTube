@@ -443,7 +443,8 @@ class CollectionUpgradeGateTest {
         Graph.library.addDeviceMedia(listOf(entry))
         screen { DeviceLibraryScreen(it) }
         compose.onNodeWithText("Search device media").performTextReplacement("collection")
-        compose.onNodeWithText(entry.name).assertExists()
+        compose.onNodeWithText("Search device media").performImeAction()
+        compose.onNodeWithText(entry.name).assertIsDisplayed()
         snapshot("personal-device-media")
         compose.onNodeWithText(entry.name).performClick()
         compose.waitUntil(10000) { Graph.player.state.value.localFile && Graph.player.state.value.isPlaying }
