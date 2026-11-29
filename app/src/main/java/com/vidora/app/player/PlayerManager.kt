@@ -1244,7 +1244,12 @@ class PlayerManager(private val context: Context, private val scope: CoroutineSc
         if (reset || position > 0) Graph.library.savePosition(current.url, position)
     }
 
-    suspend fun awaitSettings(): AppSettings = Graph.settings.flow.first()
+    /** A configuration barrier: repository emission alone does not mean the Main player applied it. */
+    suspend fun awaitSettings(): AppSettings {
+        val latest = Graph.settings.flow.first()
+        applySettings(latest)
+        return latest
+    }
 
     fun toast(message: String) {
         scope.launch(Dispatchers.Main) { Toast.makeText(context, message, Toast.LENGTH_SHORT).show() }

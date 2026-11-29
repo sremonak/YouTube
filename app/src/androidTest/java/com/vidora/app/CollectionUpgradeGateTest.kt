@@ -490,11 +490,12 @@ class CollectionUpgradeGateTest {
     }
 
     @Test fun statisticsMeasureActualPlaybackAndPrivatePlaybackDoesNotChangeTotals() {
-        runBlocking { Graph.settings.update { it.copy(saveHistory = true) } }
+        runBlocking { Graph.settings.update { it.copy(saveHistory = true) }; Graph.player.awaitSettings() }
         val file = File(context.cacheDir, "collection-long.mp4")
         val local = VideoItem("content://fixture/statistics", "Measured local playback", platform = "Device")
         instrumentation.runOnMainSync { Graph.player.playLocal(local, android.net.Uri.fromFile(file), false) }
         compose.waitUntil(10000) { Graph.player.state.value.isPlaying }
+        assertTrue("History must exist before testing that statistics cleanup preserves it", Graph.library.data.value.history.isNotEmpty())
         val start = android.os.SystemClock.elapsedRealtime()
         compose.waitUntil(5000) { android.os.SystemClock.elapsedRealtime() - start >= 2200 }
         instrumentation.runOnMainSync { Graph.player.togglePlay() }
@@ -506,14 +507,14 @@ class CollectionUpgradeGateTest {
         assertTrue("Period chip must remain one line on compact phones", periodBounds.height <= 48 * context.resources.displayMetrics.density + 1)
         compose.onNodeWithText("7 days").performScrollTo().performClick()
         snapshot("personal-listening-totals")
-        runBlocking { Graph.settings.update { it.copy(incognito = true) } }
+        runBlocking { Graph.settings.update { it.copy(incognito = true) }; Graph.player.awaitSettings() }
         compose.waitForIdle()
         instrumentation.runOnMainSync { Graph.player.togglePlay() }
         val privateStart = android.os.SystemClock.elapsedRealtime()
         compose.waitUntil(5000) { android.os.SystemClock.elapsedRealtime() - privateStart >= 1200 }
         instrumentation.runOnMainSync { Graph.player.togglePlay() }
         assertEquals(recorded, Graph.library.data.value.listeningDays.sumOf { it.videoMs + it.audioMs })
-        runBlocking { Graph.settings.update { it.copy(incognito = false) } }
+        runBlocking { Graph.settings.update { it.copy(incognito = false) }; Graph.player.awaitSettings() }
         compose.onNodeWithText("Clear playback statistics").performScrollTo().performClick()
         compose.onNodeWithText("Cancel").performClick()
         assertFalse(Graph.library.data.value.listeningDays.isEmpty())
