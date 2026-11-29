@@ -196,6 +196,8 @@ fun CitationScreen(nav: NavHostController) {
             catch (e: Exception) { error = e.message ?: "Check the source details"; result = "" }
         }) { Text("Generate citation") } }
         if (error.isNotBlank()) item { Text(error, color = MaterialTheme.colorScheme.error) }
-        if (result.isNotBlank()) item { ToolOutput(result, "Orvixa-citation.txt") }
     }
+    if (result.isNotBlank()) GlassAlertDialog(onDismissRequest = { result = "" }, title = { Text("Citation preview") },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) { ToolOutput(result, "Orvixa-citation.txt") } },
+        confirmButton = { TextButton(onClick = { result = "" }) { Text("Done") } })
 }

@@ -5,6 +5,8 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -96,6 +98,7 @@ fun VideoJournalScreen(nav: NavHostController) {
 fun LicenceRegisterScreen(nav: NavHostController) {
     val library by Graph.library.data.collectAsStateWithLifecycle()
     val settings by Graph.settingsState.collectAsStateWithLifecycle()
+    var editing by rememberSaveable { mutableStateOf(false) }
     var id by rememberSaveable { mutableStateOf<String?>(null) }
     var title by rememberSaveable { mutableStateOf("") }
     var creator by rememberSaveable { mutableStateOf("") }
@@ -104,27 +107,16 @@ fun LicenceRegisterScreen(nav: NavHostController) {
     var expires by rememberSaveable { mutableStateOf("") }
     var evidence by rememberSaveable { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
     var deleting by remember { mutableStateOf<MediaLicence?>(null) }
     val export = rememberToolExport("application/json")
     ToolPage("Licence register", nav, "Record permissions you obtained from the rights holder, their source and any expiry date. This is a personal register, not legal advice, a licence issuer or a verification service. Dates reflect the device clock; no expiry notifications are scheduled. Records are included in library snapshots and can be exported explicitly.") {
-        item { ToolField("Media title", title, { title = it }) }
-        item { ToolField("Rights holder", creator, { creator = it }, 300) }
-        item { ToolField("Permission source", source, { source = it }, 2000) }
-        item { ToolField("Licence / permitted use", terms, { terms = it }, 4000, true) }
-        item { ToolField("Expiry YYYY-MM-DD (optional)", expires, { expires = it }, 10) }
-        item { ToolField("Evidence / notes", evidence, { evidence = it }, 8000, true) }
-        item { Row {
-            Button(onClick = {
-                try {
-                    val record = MediaLicence(id ?: java.util.UUID.randomUUID().toString(), title, creator, source, terms, expires, evidence).checked()
-                    Graph.library.editCreatorTools { it.copy(licences = listOf(record) + it.licences.filterNot { old -> old.id == record.id }) }
-                    id = record.id; status = "Licence record saved"
-                } catch (e: Exception) { status = e.message ?: "Check the licence fields" }
-            }, enabled = !settings.incognito && title.isNotBlank() && terms.isNotBlank()) { Text("Save record") }
-            TextButton(onClick = { id = null; title = ""; creator = ""; source = ""; terms = ""; expires = ""; evidence = ""; status = "" }) { Text("New record") }
-        } }
-        if (settings.incognito) item { Text("Incognito · saving disabled") }
+        item { Button(onClick = {
+            id = null; title = ""; creator = ""; source = ""; terms = ""; expires = ""; evidence = ""; error = ""; editing = true
+        }, enabled = !settings.incognito) { Text("New record") } }
+        if (settings.incognito) item { Text("Incognito · changes disabled") }
         if (status.isNotBlank()) item { Text(status, color = MaterialTheme.colorScheme.primary) }
+        if (library.creatorTools.licences.isEmpty()) item { Text("No permission records yet", style = MaterialTheme.typography.bodyMedium) }
         if (library.creatorTools.licences.isNotEmpty()) item { TextButton(onClick = {
             export("Orvixa-licences.json", Json.encodeToString(CreatorToolsData.serializer(), CreatorToolsData(licences = library.creatorTools.licences)))
         }) { Text("Export register") } }
@@ -134,14 +126,31 @@ fun LicenceRegisterScreen(nav: NavHostController) {
                 Text(record.status(), color = if (record.status().startsWith("Expired")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(record.terms, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 Row {
-                    TextButton(onClick = { id = record.id; title = record.title; creator = record.creator; source = record.source; terms = record.terms; expires = record.expires; evidence = record.evidence; status = "Record loaded above" }) { Text("Edit") }
+                    TextButton(onClick = { id = record.id; title = record.title; creator = record.creator; source = record.source; terms = record.terms; expires = record.expires; evidence = record.evidence; error = ""; editing = true }, enabled = !settings.incognito) { Text("Edit") }
                     TextButton(onClick = { deleting = record }, enabled = !settings.incognito) { Text("Delete") }
                 }
             } }
         }
     }
+    if (editing) GlassAlertDialog(onDismissRequest = { editing = false }, title = { Text("Licence details") },
+        text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            ToolField("Media title", title, { title = it })
+            ToolField("Rights holder", creator, { creator = it }, 300)
+            ToolField("Permission source", source, { source = it }, 2000)
+            ToolField("Licence / permitted use", terms, { terms = it }, 4000, true)
+            ToolField("Expiry YYYY-MM-DD (optional)", expires, { expires = it }, 10)
+            ToolField("Evidence / notes", evidence, { evidence = it }, 8000, true)
+            if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+        } }, confirmButton = { TextButton(onClick = {
+            try {
+                val record = MediaLicence(id ?: java.util.UUID.randomUUID().toString(), title, creator, source, terms, expires, evidence).checked()
+                Graph.library.editCreatorTools { it.copy(licences = listOf(record) + it.licences.filterNot { old -> old.id == record.id }) }
+                status = "Licence record saved"; editing = false
+            } catch (e: Exception) { error = e.message ?: "Check the licence fields" }
+        }, enabled = !settings.incognito && title.isNotBlank() && terms.isNotBlank()) { Text("Save record") } },
+        dismissButton = { TextButton(onClick = { editing = false }) { Text("Cancel") } })
     deleting?.let { record -> GlassAlertDialog(onDismissRequest = { deleting = null }, title = { Text("Delete licence record?") }, text = { Text(record.title) }, confirmButton = { TextButton(onClick = {
-        Graph.library.editCreatorTools { it.copy(licences = it.licences.filterNot { old -> old.id == record.id }) }; if (id == record.id) id = null; deleting = null
+        Graph.library.editCreatorTools { it.copy(licences = it.licences.filterNot { old -> old.id == record.id }) }; deleting = null
     }) { Text("Delete") } }, dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } }) }
 }
 
