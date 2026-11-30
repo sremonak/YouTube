@@ -119,8 +119,15 @@ class GuestReleaseGateTest {
         assertTrue("Home capture/export failed: $directory $capture $exported", exported.endsWith("/home-clean.png"))
         // Exercise real live theme switching and the inset navigation, not only a component gallery.
         runBlocking { Graph.settings.update { it.copy(glassUi = true) } }
-        compose.waitUntil(5000) { Graph.settingsState.value.glassUi }
+        compose.waitUntil(5000) {
+            compose.onAllNodesWithTag("liquid-glass-root").fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() &&
+                compose.onAllNodesWithTag("floating-glass-navigation").fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+        }
+        compose.onNodeWithTag("liquid-glass-root").assertIsDisplayed()
+        compose.onNodeWithTag("floating-glass-navigation").assertIsDisplayed()
+        compose.mainClock.advanceTimeByFrame()
         compose.waitForIdle()
+        instrumentation.waitForIdleSync()
         compose.onNodeWithTag("nav-downloads").assertIsDisplayed().assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
         compose.onNodeWithTag("nav-music").assertIsDisplayed()
         shell("screencap -p /sdcard/Download/vidora-ui-snapshots/reference-home-glass.png")

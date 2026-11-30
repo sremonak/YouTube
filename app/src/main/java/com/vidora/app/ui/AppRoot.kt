@@ -234,7 +234,7 @@ fun AppRoot(activity: MainActivity, settings: AppSettings) {
         com.vidora.app.ui.theme.LocalGlass provides com.vidora.app.ui.theme.GlassPrefs(glassOn, glassState, blurOn),
         com.vidora.app.ui.theme.LocalBottomChrome provides if (padContent) 0.dp else bottomChrome,
     ) {
-    Box(Modifier.fillMaxSize().liquidBackdrop().imePadding()) {
+    Box(Modifier.fillMaxSize().testTag(if (glassOn) "liquid-glass-root" else "standard-ui-root").liquidBackdrop().imePadding()) {
         Row(Modifier.fillMaxSize()) {
             if (wide && showNav) {
                 NavigationRail(Modifier.statusBarsPadding().then(if (glassOn) Modifier.glass(androidx.compose.foundation.shape.RoundedCornerShape(24.dp)) else Modifier), containerColor = if (glassOn) Color.Transparent else MaterialTheme.colorScheme.surface) {
@@ -344,7 +344,7 @@ fun AppRoot(activity: MainActivity, settings: AppSettings) {
                             else -> MaterialTheme.colorScheme.background
                         },
                         tonalElevation = 0.dp,
-                        modifier = if (glassNav) Modifier.padding(horizontal = 10.dp, vertical = 6.dp).heightIn(min = if (window.fontScale > 1.3f) 104.dp else 80.dp).glass(
+                        modifier = if (glassNav) Modifier.testTag("floating-glass-navigation").padding(horizontal = 10.dp, vertical = 6.dp).heightIn(min = if (window.fontScale > 1.3f) 104.dp else 80.dp).glass(
                             androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
                             tint = com.vidora.app.ui.theme.LiquidOptics.scene(MaterialTheme.colorScheme.background).base,
                             fallbackAlpha = 0.86f,
