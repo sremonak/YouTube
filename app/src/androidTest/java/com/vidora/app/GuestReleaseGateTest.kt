@@ -2,6 +2,7 @@ package com.vidora.app
 
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
@@ -128,9 +129,15 @@ class GuestReleaseGateTest {
         compose.mainClock.advanceTimeByFrame()
         compose.waitForIdle()
         instrumentation.waitForIdleSync()
-        compose.onNodeWithTag("nav-downloads").assertIsDisplayed().assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp).assertHeightIsAtMost(64.dp)
+        compose.onNodeWithTag("nav-downloads").assertIsDisplayed().assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp).assertHeightIsEqualTo(64.dp)
         compose.onNodeWithTag("nav-music").assertIsDisplayed()
-        shell("screencap -p /sdcard/Download/vidora-ui-snapshots/reference-home-glass.png")
+        // PixelCopy synchronizes the app's rendered frame; shell screencap after a live
+        // preference switch can return the pre-switch compositor buffer on the emulator.
+        val glassCapture = File(context.getExternalFilesDir(null), "reference-home-glass.png")
+        compose.onNodeWithTag("liquid-glass-root").captureToImage().asAndroidBitmap().let { bitmap ->
+            glassCapture.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        shell("cp ${glassCapture.absolutePath} /sdcard/Download/vidora-ui-snapshots/reference-home-glass.png")
         compose.onNodeWithText("Downloads").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Downloads").fetchSemanticsNodes(atLeastOneRootRequired = false).size >= 2 }
         compose.onNodeWithText("You").performClick()
