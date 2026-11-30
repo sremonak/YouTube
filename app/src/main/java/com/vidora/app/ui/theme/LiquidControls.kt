@@ -115,9 +115,9 @@ fun LiquidOutlinedTextField(
     isError: Boolean = false, visualTransformation: VisualTransformation = VisualTransformation.None,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default, keyboardActions: KeyboardActions = KeyboardActions.Default,
     singleLine: Boolean = false, maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE, minLines: Int = 1,
+    shape: Shape = if (LocalGlass.current.enabled) RoundedCornerShape(20.dp) else OutlinedTextFieldDefaults.shape,
 ) {
     val active = LocalGlass.current.enabled
-    val shape = if (active) RoundedCornerShape(20.dp) else OutlinedTextFieldDefaults.shape
     androidx.compose.material3.OutlinedTextField(value, onValueChange,
         modifier = if (active) modifier.glass(shape, fallbackAlpha = 0.9f) else modifier,
         enabled = enabled, readOnly = readOnly, textStyle = textStyle, label = label, placeholder = placeholder,
