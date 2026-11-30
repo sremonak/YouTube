@@ -85,6 +85,8 @@ class LiquidGlassGateTest {
         assertEquals(1, clicks)
         compose.runOnIdle { enabled = false }
         compose.onNodeWithTag("glass-primary").assertIsNotEnabled()
+        compose.onNodeWithTag("compact-glass-icon-disc", useUnmergedTree = true)
+            .assertWidthIsEqualTo(36.dp).assertHeightIsEqualTo(36.dp)
         compose.onNodeWithTag("glass-icon").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp).performClick()
         compose.onNodeWithText("Show details").performClick()
         compose.onNodeWithText("Media details").assertIsDisplayed()

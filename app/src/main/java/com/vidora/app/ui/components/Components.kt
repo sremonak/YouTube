@@ -173,8 +173,8 @@ fun VideoCard(original: VideoItem, actions: VideoActions, modifier: Modifier = M
         return
     }
     val liquid = com.vidora.app.ui.theme.LocalGlass.current.enabled
-    val cardModifier = if (liquid) modifier.padding(horizontal = 8.dp, vertical = 5.dp)
-        .liquidCardDepth(RoundedCornerShape(24.dp)).glass(RoundedCornerShape(24.dp), fallbackAlpha = 0.28f) else modifier
+    val cardModifier = if (liquid) modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+        .liquidCardDepth(RoundedCornerShape(18.dp)).glass(RoundedCornerShape(18.dp), fallbackAlpha = 0.28f) else modifier
     val clickModifier = cardModifier.dpadFocusRing().then(if (original.isShort) Modifier else Modifier.touchPrefetch(original))
         .combinedClickable(onClickLabel = "Play ${item.title}", onLongClickLabel = "Video actions", onClick = { actions.open(original) }, onLongClick = { menu = true })
 
@@ -194,7 +194,7 @@ fun VideoCard(original: VideoItem, actions: VideoActions, modifier: Modifier = M
     } else {
         // Phones: edge-to-edge thumbnails like the YouTube app; tablets keep rounded grid cards.
         val edge = !liquid && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
-        Column(clickModifier.padding(horizontal = if (edge) 0.dp else 12.dp, vertical = if (edge) 6.dp else 8.dp)) {
+        Column(clickModifier.padding(horizontal = if (edge) 0.dp else if (liquid) 8.dp else 12.dp, vertical = if (edge || liquid) 6.dp else 8.dp)) {
             Thumbnail(item, Modifier.fillMaxWidth(), progress, cornerOverride = if (edge) 0 else null)
             Row(Modifier.padding(start = if (edge) 12.dp else 0.dp, end = if (edge) 4.dp else 0.dp, top = 10.dp, bottom = if (edge) 10.dp else 0.dp), verticalAlignment = Alignment.Top) {
                 if (LocalDesign.current.showAvatars && item.uploaderAvatar != null) {

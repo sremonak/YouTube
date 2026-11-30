@@ -104,6 +104,17 @@ private val AppTypography = Typography().let { t ->
     )
 }
 
+/** Compact visual type, without changing device density or the user's accessibility font scale. */
+private val CompactGlassTypography = AppTypography.copy(
+    headlineSmall = AppTypography.headlineSmall.copy(fontSize = 22.sp, lineHeight = 28.sp),
+    titleLarge = AppTypography.titleLarge.copy(fontSize = 20.sp, lineHeight = 25.sp),
+    titleMedium = AppTypography.titleMedium.copy(fontSize = 15.sp, lineHeight = 21.sp),
+    titleSmall = AppTypography.titleSmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+    bodyLarge = AppTypography.bodyLarge.copy(fontSize = 14.sp, lineHeight = 20.sp),
+    bodyMedium = AppTypography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 18.sp),
+    labelLarge = AppTypography.labelLarge.copy(fontSize = 13.sp, lineHeight = 18.sp),
+)
+
 val BrandTitle = TextStyle(fontWeight = FontWeight.Black, fontSize = 22.sp, letterSpacing = (-0.6).sp)
 
 @Composable
@@ -153,7 +164,7 @@ fun VidoraTheme(settings: AppSettings, content: @Composable () -> Unit) {
     ) {
         CompositionLocalProvider(LocalReducedMotion provides reducedMotion,
             LocalGlass provides GlassPrefs(settings.glassUi, null, blurEnabled = !lowRam && !reducedMotion)) {
-        MaterialTheme(colorScheme = scheme, typography = AppTypography, shapes = shapes) {
+        MaterialTheme(colorScheme = scheme, typography = if (settings.glassUi) CompactGlassTypography else AppTypography, shapes = shapes) {
             // Text outside a Surface/Scaffold falls back to LocalContentColor (black by default),
             // which made the title/description under the video invisible in dark mode.
             CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides scheme.onBackground, content = content)

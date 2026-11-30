@@ -14,6 +14,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -30,7 +31,7 @@ import androidx.compose.ui.window.PopupProperties
 fun LiquidButton(
     onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
     shape: Shape = ButtonDefaults.shape, colors: ButtonColors = ButtonDefaults.buttonColors(),
-    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
+    contentPadding: PaddingValues = if (LocalGlass.current.enabled) PaddingValues(horizontal = 16.dp, vertical = 8.dp) else ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit,
 ) {
     val active = LocalGlass.current.enabled
@@ -44,7 +45,7 @@ fun LiquidButton(
 fun LiquidTextButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
     val active = LocalGlass.current.enabled
     androidx.compose.material3.TextButton(onClick,
-        modifier = if (active) modifier.padding(horizontal = 2.dp).heightIn(min = VidoraSpace.touch).glass(CircleShape, fallbackAlpha = if (enabled) 0.18f else 0.10f) else modifier,
+        modifier = if (active) modifier.heightIn(min = VidoraSpace.touch).glass(CircleShape, fallbackAlpha = if (enabled) 0.18f else 0.10f) else modifier,
         enabled = enabled, content = content)
 }
 
@@ -57,9 +58,18 @@ fun LiquidOutlinedButton(onClick: () -> Unit, modifier: Modifier = Modifier, ena
 
 @Composable
 fun LiquidIconButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable () -> Unit) {
+    val active = LocalGlass.current.enabled
     androidx.compose.material3.IconButton(onClick,
-        modifier = if (LocalGlass.current.enabled) modifier.sizeIn(minWidth = VidoraSpace.touch, minHeight = VidoraSpace.touch).glass(CircleShape, fallbackAlpha = if (enabled) 0.22f else 0.10f) else modifier,
-        enabled = enabled, content = content)
+        modifier = if (active) modifier.sizeIn(minWidth = VidoraSpace.touch, minHeight = VidoraSpace.touch) else modifier,
+        enabled = enabled) {
+        if (active) {
+            // The visible disc is compact; the actual click/semantics target stays 48dp.
+            Box(Modifier.size(36.dp).testTag("compact-glass-icon-disc").glass(CircleShape, fallbackAlpha = if (enabled) 0.22f else 0.10f),
+                contentAlignment = androidx.compose.ui.Alignment.Center) {
+                Box(Modifier.size(20.dp), contentAlignment = androidx.compose.ui.Alignment.Center) { content() }
+            }
+        } else content()
+    }
 }
 
 @Composable
@@ -116,7 +126,7 @@ fun LiquidOutlinedTextField(
     isError: Boolean = false, visualTransformation: VisualTransformation = VisualTransformation.None,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default, keyboardActions: KeyboardActions = KeyboardActions.Default,
     singleLine: Boolean = false, maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE, minLines: Int = 1,
-    shape: Shape = if (LocalGlass.current.enabled) RoundedCornerShape(20.dp) else OutlinedTextFieldDefaults.shape,
+    shape: Shape = if (LocalGlass.current.enabled) RoundedCornerShape(14.dp) else OutlinedTextFieldDefaults.shape,
 ) {
     val active = LocalGlass.current.enabled
     androidx.compose.material3.OutlinedTextField(value, onValueChange,
@@ -180,8 +190,9 @@ fun LiquidTopAppBar(title: @Composable () -> Unit, modifier: Modifier = Modifier
 ) {
     val active = LocalGlass.current.enabled
     androidx.compose.material3.TopAppBar(title = title,
-        modifier = if (active) modifier.glass(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp), fallbackAlpha = 0.32f) else modifier,
+        modifier = if (active) modifier.glass(RoundedCornerShape(bottomStart = 18.dp, bottomEnd = 18.dp), fallbackAlpha = 0.32f) else modifier,
         navigationIcon = navigationIcon, actions = actions,
+        expandedHeight = if (active) 56.dp else TopAppBarDefaults.TopAppBarExpandedHeight,
         colors = if (active) colors.copy(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent) else colors)
 }
 

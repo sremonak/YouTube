@@ -232,14 +232,14 @@ private fun DownloadRow(record: DownloadRecord, onPlay: () -> Unit, onDelete: ()
     var menu by remember { mutableStateOf(false) }
     val active = record.status == DownloadStatus.RUNNING || record.status == DownloadStatus.QUEUED || record.status == DownloadStatus.MUXING
     val config = LocalConfiguration.current
-    val thumbnailWidth = if (config.screenWidthDp < 400 || config.fontScale > 1.3f) 96.dp else 128.dp
+    val thumbnailWidth = if (config.screenWidthDp < 400 || config.fontScale > 1.3f) 80.dp else 104.dp
 
     val liquid = com.vidora.app.ui.theme.LocalGlass.current.enabled
     Row(
         Modifier.fillMaxWidth()
-            .then(if (liquid) Modifier.padding(horizontal = 8.dp, vertical = 4.dp).liquidCardDepth(MaterialTheme.shapes.large).glass(MaterialTheme.shapes.large, fallbackAlpha = 0.28f) else Modifier)
+            .then(if (liquid) Modifier.padding(horizontal = 6.dp, vertical = 3.dp).liquidCardDepth(MaterialTheme.shapes.large).glass(MaterialTheme.shapes.large, fallbackAlpha = 0.28f) else Modifier)
             .clickable(enabled = record.status == DownloadStatus.COMPLETED, onClick = onPlay)
-            .padding(horizontal = if (liquid) 12.dp else 16.dp, vertical = 8.dp),
+            .padding(horizontal = if (liquid) 8.dp else 16.dp, vertical = if (liquid) 6.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Thumbnail(record.video.copy(duration = if (record.kind == DownloadKind.AUDIO) 0 else record.video.duration), Modifier.width(thumbnailWidth))

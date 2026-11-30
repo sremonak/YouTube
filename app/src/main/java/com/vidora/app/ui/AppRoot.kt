@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.ime
@@ -344,8 +346,9 @@ fun AppRoot(activity: MainActivity, settings: AppSettings) {
                             else -> MaterialTheme.colorScheme.background
                         },
                         tonalElevation = 0.dp,
-                        modifier = if (glassNav) Modifier.testTag("floating-glass-navigation").padding(horizontal = 10.dp, vertical = 6.dp).heightIn(min = if (window.fontScale > 1.3f) 104.dp else 80.dp).glass(
-                            androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+                        windowInsets = if (glassNav) WindowInsets(0, 0, 0, 0) else androidx.compose.material3.NavigationBarDefaults.windowInsets,
+                        modifier = if (glassNav) Modifier.testTag("floating-glass-navigation").navigationBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp).height(if (window.fontScale > 1.3f) 88.dp else 64.dp).glass(
+                            androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
                             tint = com.vidora.app.ui.theme.LiquidOptics.scene(MaterialTheme.colorScheme.background).base,
                             fallbackAlpha = 0.86f,
                         ) else Modifier.heightIn(min = if (window.fontScale > 1.3f) 104.dp else 80.dp),

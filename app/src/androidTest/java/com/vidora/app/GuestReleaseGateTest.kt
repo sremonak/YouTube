@@ -128,7 +128,7 @@ class GuestReleaseGateTest {
         compose.mainClock.advanceTimeByFrame()
         compose.waitForIdle()
         instrumentation.waitForIdleSync()
-        compose.onNodeWithTag("nav-downloads").assertIsDisplayed().assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+        compose.onNodeWithTag("nav-downloads").assertIsDisplayed().assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp).assertHeightIsAtMost(64.dp)
         compose.onNodeWithTag("nav-music").assertIsDisplayed()
         shell("screencap -p /sdcard/Download/vidora-ui-snapshots/reference-home-glass.png")
         compose.onNodeWithText("Downloads").performClick()
