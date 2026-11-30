@@ -3,6 +3,11 @@
 package com.vidora.app
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -42,12 +47,16 @@ class LiquidGlassGateTest {
         var clicks = 0
         compose.setContent {
             VidoraTheme(AppSettings(glassUi = true, dynamicColor = false, themeMode = ThemeMode.LIGHT)) {
+                val focus = LocalFocusManager.current
+                val keyboard = LocalSoftwareKeyboardController.current
                 Column(Modifier.fillMaxSize().liquidBackdrop().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     LiquidOutlinedCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp)) {
                             Text("Liquid Glass", style = MaterialTheme.typography.headlineSmall)
                             Text("Readable controls · real actions")
-                            LiquidOutlinedTextField(text, { text = it }, label = { Text("Find media") }, singleLine = true)
+                            LiquidOutlinedTextField(text, { text = it }, label = { Text("Find media") }, singleLine = true,
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                keyboardActions = KeyboardActions(onDone = { keyboard?.hide(); focus.clearFocus() }))
                             LiquidFilterChip(selected, { selected = !selected }, { Text("Audio") }, modifier = Modifier.testTag("glass-chip"))
                             LiquidButton({ clicks++ }, enabled = enabled, modifier = Modifier.testTag("glass-primary")) { Text("Play") }
                             LiquidIconButton({ menu = true }, modifier = Modifier.testTag("glass-icon")) { Text("⋯") }
@@ -69,6 +78,8 @@ class LiquidGlassGateTest {
         }
         compose.onNodeWithText("Find media").performTextInput("piano")
         assertEquals("piano", text)
+        compose.onNodeWithText("Find media").performImeAction()
+        compose.waitForIdle()
         compose.onNodeWithTag("glass-chip").performClick().assertIsSelected()
         compose.onNodeWithTag("glass-primary").assertHeightIsAtLeast(48.dp).performClick()
         assertEquals(1, clicks)
@@ -80,8 +91,10 @@ class LiquidGlassGateTest {
         snapshot("liquid-dialog")
         compose.onNodeWithText("Done").performClick()
         compose.onNodeWithText("Open options").performScrollTo().performClick()
+        try {
+            compose.waitUntil(5000) { compose.onAllNodesWithText("Playback options").fetchSemanticsNodes().isNotEmpty() && compose.onNodeWithText("Playback options").isDisplayed() }
+        } finally { snapshot("liquid-sheet") }
         compose.onNodeWithText("Playback options").assertIsDisplayed()
-        snapshot("liquid-sheet")
         compose.onNodeWithText("Close options").performClick()
     }
 
