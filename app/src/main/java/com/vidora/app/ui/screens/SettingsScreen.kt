@@ -911,7 +911,7 @@ private fun SettingsSearchField(query: String, onChange: (String) -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     Row(
         Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp).fillMaxWidth().heightIn(min = 48.dp)
-            .then(if (com.vidora.app.ui.theme.LocalGlass.current.enabled) Modifier.glass(shape, fallbackAlpha = 0.88f)
+            .then(if (com.vidora.app.ui.theme.LocalGlass.current.enabled) Modifier.glass(shape, fallbackAlpha = 0.28f)
                 else Modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHighest)).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -104,9 +104,9 @@ fun Modifier.glass(
         canBlur -> (if (dark) 0.78f else 0.82f) * strength + (1 - strength) * 0.3f
         else -> fallbackAlpha
     }
-    val highlight = if (dark) Color.White.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.55f)
-    val edgeTop = if (dark) Color.White.copy(alpha = 0.20f) else Color.White.copy(alpha = 0.9f)
-    val edgeBottom = if (dark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.06f)
+    val highlight = Color.White.copy(alpha = if (dark) 0.11f else 0.20f)
+    val edgeTop = Color.White.copy(alpha = if (dark) 0.40f else 0.82f)
+    val edgeBottom = if (dark) Color(0xFFB5A4E0).copy(alpha = 0.12f) else Color(0xFF426578).copy(alpha = 0.16f)
 
     this
         .then(if (canBlur) Modifier.onGloballyPositioned { val p = it.positionInRoot(); pos[0] = p.x; pos[1] = p.y } else Modifier)
@@ -128,7 +128,7 @@ fun Modifier.glass(
             drawContent()
         }
         .then(
-            if (border && prefs.enabled) Modifier.border(0.7.dp, Brush.verticalGradient(listOf(edgeTop, edgeBottom)), shape)
+            if (border && prefs.enabled) Modifier.border(1.dp, Brush.linearGradient(listOf(edgeTop, edgeTop.copy(alpha = 0.08f), edgeBottom)), shape)
             else Modifier
         )
 }
@@ -158,15 +158,16 @@ fun bottomChromePadding(extra: Dp = 24.dp): Dp = LocalBottomChrome.current + ext
 fun Modifier.liquidBackdrop(): Modifier = composed {
     val enabled = LocalGlass.current.enabled
     val scheme = MaterialTheme.colorScheme
-    val dark = scheme.background.luminance() < 0.5f
+    val scene = remember(scheme.background) { LiquidOptics.scene(scheme.background) }
     this.drawWithCache {
-        val cool = Brush.radialGradient(listOf(scheme.tertiary.copy(alpha = if (dark) 0.12f else 0.085f), Color.Transparent),
-            center = Offset(size.width * 0.1f, size.height * 0.2f), radius = maxOf(size.width, size.height) * 0.8f)
-        val warm = Brush.radialGradient(listOf(scheme.primary.copy(alpha = if (dark) 0.07f else 0.045f), Color.Transparent),
-            center = Offset(size.width * 0.95f, size.height * 0.8f), radius = maxOf(size.width, size.height) * 0.65f)
+        val extent = maxOf(size.width, size.height).coerceAtLeast(1f)
+        val lights = scene.lights.map { light ->
+            Brush.radialGradient(listOf(light.color, Color.Transparent),
+                center = Offset(size.width * light.x, size.height * light.y), radius = extent * light.radius)
+        }
         onDrawBehind {
-            drawRect(scheme.background)
-            if (enabled) { drawRect(cool); drawRect(warm) }
+            drawRect(if (enabled) scene.base else scheme.background)
+            if (enabled) lights.forEach { drawRect(it) }
         }
     }
 }

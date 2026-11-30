@@ -14,6 +14,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
@@ -43,21 +44,21 @@ fun LiquidButton(
 fun LiquidTextButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
     val active = LocalGlass.current.enabled
     androidx.compose.material3.TextButton(onClick,
-        modifier = if (active) modifier.padding(horizontal = 2.dp).heightIn(min = VidoraSpace.touch).glass(CircleShape, fallbackAlpha = if (enabled) 0.70f else 0.35f) else modifier,
+        modifier = if (active) modifier.padding(horizontal = 2.dp).heightIn(min = VidoraSpace.touch).glass(CircleShape, fallbackAlpha = if (enabled) 0.18f else 0.10f) else modifier,
         enabled = enabled, content = content)
 }
 
 @Composable
 fun LiquidOutlinedButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
     androidx.compose.material3.OutlinedButton(onClick,
-        modifier = if (LocalGlass.current.enabled) modifier.heightIn(min = VidoraSpace.touch).glass(ButtonDefaults.outlinedShape, fallbackAlpha = 0.76f) else modifier,
+        modifier = if (LocalGlass.current.enabled) modifier.heightIn(min = VidoraSpace.touch).glass(ButtonDefaults.outlinedShape, fallbackAlpha = 0.22f) else modifier,
         enabled = enabled, border = if (LocalGlass.current.enabled) null else ButtonDefaults.outlinedButtonBorder(enabled), content = content)
 }
 
 @Composable
 fun LiquidIconButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable () -> Unit) {
     androidx.compose.material3.IconButton(onClick,
-        modifier = if (LocalGlass.current.enabled) modifier.sizeIn(minWidth = VidoraSpace.touch, minHeight = VidoraSpace.touch).glass(CircleShape, fallbackAlpha = if (enabled) 0.76f else 0.35f) else modifier,
+        modifier = if (LocalGlass.current.enabled) modifier.sizeIn(minWidth = VidoraSpace.touch, minHeight = VidoraSpace.touch).glass(CircleShape, fallbackAlpha = if (enabled) 0.22f else 0.10f) else modifier,
         enabled = enabled, content = content)
 }
 
@@ -66,7 +67,7 @@ fun LiquidOutlinedCard(modifier: Modifier = Modifier, content: @Composable Colum
     val shape = MaterialTheme.shapes.large
     val active = LocalGlass.current.enabled
     androidx.compose.material3.OutlinedCard(
-        modifier = if (active) modifier.glass(shape, fallbackAlpha = 0.84f) else modifier,
+        modifier = if (active) modifier.liquidCardDepth(shape).glass(shape, fallbackAlpha = 0.26f) else modifier,
         shape = if (active) shape else CardDefaults.outlinedShape,
         colors = if (active) CardDefaults.outlinedCardColors(containerColor = Color.Transparent) else CardDefaults.outlinedCardColors(),
         border = if (active) BorderStroke(0.dp, Color.Transparent) else CardDefaults.outlinedCardBorder(), content = content)
@@ -77,7 +78,7 @@ fun LiquidOutlinedCard(onClick: () -> Unit, modifier: Modifier = Modifier, enabl
     val shape = MaterialTheme.shapes.large
     val active = LocalGlass.current.enabled
     androidx.compose.material3.OutlinedCard(onClick = onClick,
-        modifier = if (active) modifier.glass(shape, fallbackAlpha = 0.84f) else modifier,
+        modifier = if (active) modifier.liquidCardDepth(shape).glass(shape, fallbackAlpha = 0.26f) else modifier,
         enabled = enabled, shape = if (active) shape else CardDefaults.outlinedShape,
         colors = if (active) CardDefaults.outlinedCardColors(containerColor = Color.Transparent) else CardDefaults.outlinedCardColors(),
         border = if (active) BorderStroke(0.dp, Color.Transparent) else CardDefaults.outlinedCardBorder(), content = content)
@@ -91,7 +92,7 @@ fun LiquidFilterChip(selected: Boolean, onClick: () -> Unit, label: @Composable 
     val active = LocalGlass.current.enabled
     val shape = if (active) CircleShape else FilterChipDefaults.shape
     androidx.compose.material3.FilterChip(selected, onClick, label,
-        modifier = if (active) modifier.glass(shape, tint = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface, fallbackAlpha = 0.9f) else modifier,
+        modifier = if (active) modifier.glass(shape, tint = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface, fallbackAlpha = if (selected) 0.60f else 0.22f) else modifier,
         enabled = enabled, leadingIcon = leadingIcon, trailingIcon = trailingIcon, shape = shape,
         colors = if (active) FilterChipDefaults.filterChipColors(containerColor = Color.Transparent, selectedContainerColor = Color.Transparent) else FilterChipDefaults.filterChipColors(),
         border = if (active) null else FilterChipDefaults.filterChipBorder(enabled, selected))
@@ -101,7 +102,7 @@ fun LiquidFilterChip(selected: Boolean, onClick: () -> Unit, label: @Composable 
 fun LiquidAssistChip(onClick: () -> Unit, label: @Composable () -> Unit, modifier: Modifier = Modifier, leadingIcon: (@Composable () -> Unit)? = null) {
     val active = LocalGlass.current.enabled
     androidx.compose.material3.AssistChip(onClick, label,
-        modifier = if (active) modifier.glass(CircleShape, fallbackAlpha = 0.85f) else modifier,
+        modifier = if (active) modifier.glass(CircleShape, fallbackAlpha = 0.22f) else modifier,
         leadingIcon = leadingIcon, shape = if (active) CircleShape else AssistChipDefaults.shape,
         border = if (active) null else AssistChipDefaults.assistChipBorder(true))
 }
@@ -119,7 +120,7 @@ fun LiquidOutlinedTextField(
 ) {
     val active = LocalGlass.current.enabled
     androidx.compose.material3.OutlinedTextField(value, onValueChange,
-        modifier = if (active) modifier.glass(shape, fallbackAlpha = 0.9f) else modifier,
+        modifier = if (active) modifier.glass(shape, fallbackAlpha = 0.32f) else modifier,
         enabled = enabled, readOnly = readOnly, textStyle = textStyle, label = label, placeholder = placeholder,
         leadingIcon = leadingIcon, trailingIcon = trailingIcon, isError = isError, visualTransformation = visualTransformation,
         keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, singleLine = singleLine, maxLines = maxLines, minLines = minLines,
@@ -139,7 +140,7 @@ fun LiquidTextField(
 ) {
     val active = LocalGlass.current.enabled
     androidx.compose.material3.TextField(value, onValueChange,
-        modifier = if (active) modifier.glass(shape, fallbackAlpha = 0.9f) else modifier,
+        modifier = if (active) modifier.glass(shape, fallbackAlpha = 0.32f) else modifier,
         placeholder = placeholder, singleLine = singleLine, leadingIcon = leadingIcon, trailingIcon = trailingIcon,
         keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, shape = shape,
         colors = if (active) colors.copy(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent) else colors)
@@ -167,7 +168,7 @@ fun LiquidListItem(
 ) {
     val active = LocalGlass.current.enabled
     androidx.compose.material3.ListItem(headlineContent,
-        modifier = if (active) modifier.padding(horizontal = 8.dp, vertical = 3.dp).glass(MaterialTheme.shapes.large, fallbackAlpha = 0.86f) else modifier,
+        modifier = if (active) modifier.padding(horizontal = 8.dp, vertical = 3.dp).glass(MaterialTheme.shapes.large, fallbackAlpha = 0.24f) else modifier,
         overlineContent = overlineContent, supportingContent = supportingContent, leadingContent = leadingContent, trailingContent = trailingContent,
         colors = if (active) colors.copy(containerColor = Color.Transparent) else colors)
 }
@@ -179,7 +180,7 @@ fun LiquidTopAppBar(title: @Composable () -> Unit, modifier: Modifier = Modifier
 ) {
     val active = LocalGlass.current.enabled
     androidx.compose.material3.TopAppBar(title = title,
-        modifier = if (active) modifier.glass(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp), fallbackAlpha = 0.9f) else modifier,
+        modifier = if (active) modifier.glass(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp), fallbackAlpha = 0.32f) else modifier,
         navigationIcon = navigationIcon, actions = actions,
         colors = if (active) colors.copy(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent) else colors)
 }
@@ -188,7 +189,7 @@ fun LiquidTopAppBar(title: @Composable () -> Unit, modifier: Modifier = Modifier
 fun LiquidSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val active = LocalGlass.current.enabled
     androidx.compose.material3.Switch(checked, onCheckedChange,
-        modifier = if (active) modifier.glass(CircleShape, fallbackAlpha = 0.86f) else modifier,
+        modifier = if (active) modifier.glass(CircleShape, fallbackAlpha = 0.24f) else modifier,
         enabled = enabled,
         colors = if (active) SwitchDefaults.colors(
             uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.68f),
@@ -200,7 +201,7 @@ fun LiquidSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifi
 fun LiquidSlider(value: Float, onValueChange: (Float) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f, steps: Int = 0, onValueChangeFinished: (() -> Unit)? = null) {
     androidx.compose.material3.Slider(value, onValueChange,
-        modifier = if (LocalGlass.current.enabled) modifier.glass(CircleShape, fallbackAlpha = 0.65f).padding(horizontal = 8.dp) else modifier,
+        modifier = if (LocalGlass.current.enabled) modifier.glass(CircleShape, fallbackAlpha = 0.20f).padding(horizontal = 8.dp) else modifier,
         enabled = enabled, valueRange = valueRange, steps = steps, onValueChangeFinished = onValueChangeFinished)
 }
 
@@ -208,3 +209,10 @@ fun LiquidSlider(value: Float, onValueChange: (Float) -> Unit, modifier: Modifie
 fun LiquidFilledTonalButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
     LiquidButton(onClick, modifier, enabled, colors = ButtonDefaults.filledTonalButtonColors(), content = content)
 }
+
+/** A small stationary shadow only for cards, never one blur capture per button. */
+@Composable
+fun Modifier.liquidCardDepth(shape: Shape): Modifier =
+    if (LocalGlass.current.enabled && LocalGlass.current.blurEnabled)
+        this.shadow(4.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.10f), spotColor = Color.Black.copy(alpha = 0.10f))
+    else this

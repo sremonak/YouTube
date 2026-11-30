@@ -130,6 +130,12 @@ fun VidoraTheme(settings: AppSettings, content: @Composable () -> Unit) {
             surfaceContainer = Color(0xFF0C0C0C),
         )
     }
+    if (settings.glassUi) {
+        val scene = remember(scheme.background) { LiquidOptics.scene(scheme.background) }
+        val primary = remember(scheme.primary, scene) { LiquidOptics.readableInk(scheme.primary, scene) }
+        val secondaryInk = remember(scheme.onSurfaceVariant, scene) { LiquidOptics.readableInk(scheme.onSurfaceVariant, scene) }
+        scheme = scheme.copy(primary = primary, onPrimary = accentForeground(primary), onSurfaceVariant = secondaryInk)
+    }
     val reducedMotion = !android.animation.ValueAnimator.areAnimatorsEnabled()
     val lowRam = remember(context) {
         (context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as? android.app.ActivityManager)?.isLowRamDevice == true

@@ -1,6 +1,7 @@
 package com.vidora.app.ui.components
 
 import com.vidora.app.ui.theme.glass
+import com.vidora.app.ui.theme.liquidCardDepth
 import com.vidora.app.ui.theme.LiquidIconButton as IconButton
 import com.vidora.app.ui.theme.LiquidDropdownMenu as DropdownMenu
 
@@ -173,7 +174,7 @@ fun VideoCard(original: VideoItem, actions: VideoActions, modifier: Modifier = M
     }
     val liquid = com.vidora.app.ui.theme.LocalGlass.current.enabled
     val cardModifier = if (liquid) modifier.padding(horizontal = 8.dp, vertical = 5.dp)
-        .glass(RoundedCornerShape(24.dp), fallbackAlpha = 0.88f) else modifier
+        .liquidCardDepth(RoundedCornerShape(24.dp)).glass(RoundedCornerShape(24.dp), fallbackAlpha = 0.28f) else modifier
     val clickModifier = cardModifier.dpadFocusRing().then(if (original.isShort) Modifier else Modifier.touchPrefetch(original))
         .combinedClickable(onClickLabel = "Play ${item.title}", onLongClickLabel = "Video actions", onClick = { actions.open(original) }, onLongClick = { menu = true })
 

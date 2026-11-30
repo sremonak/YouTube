@@ -46,7 +46,7 @@ class UiVisualContractTest {
             val c = current
             DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(c.width.dp, c.height.dp))) {
                 DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(c.scale)) {
-                    VidoraTheme(AppSettings(themeMode = c.theme, feedLayout = if (c.list) FeedLayout.LIST else FeedLayout.GRID, dynamicColor = false)) {
+                    VidoraTheme(AppSettings(themeMode = c.theme, glassUi = c.glass, feedLayout = if (c.list) FeedLayout.LIST else FeedLayout.GRID, dynamicColor = false)) {
                         CompositionLocalProvider(LocalGlass provides GlassPrefs(c.glass, null)) {
                             Surface(Modifier.fillMaxSize().testTag("visual-fixture")) {
                                 GlassPage(header = { SheetHeading("Vidora", "Your videos · no account needed") }) {

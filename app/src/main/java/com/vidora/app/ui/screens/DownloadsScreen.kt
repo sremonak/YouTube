@@ -1,6 +1,7 @@
 package com.vidora.app.ui.screens
 
 import com.vidora.app.ui.theme.glass
+import com.vidora.app.ui.theme.liquidCardDepth
 
 import com.vidora.app.ui.theme.LiquidTextButton as TextButton
 import com.vidora.app.ui.theme.LiquidIconButton as IconButton
@@ -236,7 +237,7 @@ private fun DownloadRow(record: DownloadRecord, onPlay: () -> Unit, onDelete: ()
     val liquid = com.vidora.app.ui.theme.LocalGlass.current.enabled
     Row(
         Modifier.fillMaxWidth()
-            .then(if (liquid) Modifier.padding(horizontal = 8.dp, vertical = 4.dp).glass(MaterialTheme.shapes.large, fallbackAlpha = 0.88f) else Modifier)
+            .then(if (liquid) Modifier.padding(horizontal = 8.dp, vertical = 4.dp).liquidCardDepth(MaterialTheme.shapes.large).glass(MaterialTheme.shapes.large, fallbackAlpha = 0.28f) else Modifier)
             .clickable(enabled = record.status == DownloadStatus.COMPLETED, onClick = onPlay)
             .padding(horizontal = if (liquid) 12.dp else 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically

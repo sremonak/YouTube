@@ -95,7 +95,7 @@ fun GlassPage(
             CompositionLocalProvider(LocalGlass provides prefs.copy(state = state)) {
                 Column(
                     Modifier.fillMaxWidth()
-                        .glass(RectangleShape, tint = bg, border = false, strength = 1f)
+                        .glass(RectangleShape, tint = LiquidOptics.scene(bg).base, border = false, strength = 1f)
                         .drawBehind {
                             drawLine(hairline, Offset(0f, size.height), Offset(size.width, size.height), 1f)
                         }
@@ -269,7 +269,7 @@ fun GlassCard(
     val glass = LocalGlass.current.enabled
     val base = tint ?: MaterialTheme.colorScheme.surfaceContainer
     Column(
-        if (glass) modifier.glass(shape, tint = base, fallbackAlpha = 0.72f)
+        if (glass) modifier.glass(shape, tint = base, fallbackAlpha = 0.28f)
         else modifier.background(base, shape),
         content = content,
     )

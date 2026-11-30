@@ -344,8 +344,10 @@ fun AppRoot(activity: MainActivity, settings: AppSettings) {
                             else -> MaterialTheme.colorScheme.background
                         },
                         tonalElevation = 0.dp,
-                        modifier = if (glassNav) Modifier.heightIn(min = if (window.fontScale > 1.3f) 104.dp else 80.dp).glass(
-                            androidx.compose.foundation.shape.RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
+                        modifier = if (glassNav) Modifier.padding(horizontal = 10.dp, vertical = 6.dp).heightIn(min = if (window.fontScale > 1.3f) 104.dp else 80.dp).glass(
+                            androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+                            tint = com.vidora.app.ui.theme.LiquidOptics.scene(MaterialTheme.colorScheme.background).base,
+                            fallbackAlpha = 0.86f,
                         ) else Modifier.heightIn(min = if (window.fontScale > 1.3f) 104.dp else 80.dp),
                     ) {
                         val fg = if (onShorts) Color.White else MaterialTheme.colorScheme.onSurface
