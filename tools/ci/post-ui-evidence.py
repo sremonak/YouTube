@@ -15,7 +15,10 @@ p.add_argument("directory", type=pathlib.Path)
 p.add_argument("--run-id", required=True, type=int)
 args = p.parse_args()
 repo = os.environ["GITHUB_REPOSITORY"]
-for image in sorted(args.directory.rglob("*.png")):
+images = sorted(args.directory.rglob("*.png"))
+if not args.directory.is_dir() or not images:
+    raise ValueError(f"No PNG evidence found: {args.directory}")
+for image in images:
     raw = image.read_bytes()
     if len(raw) > 4 * 1024 * 1024:
         raise ValueError(f"Evidence image too large: {image.name}")

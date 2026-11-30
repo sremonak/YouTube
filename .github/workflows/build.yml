@@ -36,7 +36,9 @@ jobs:
         run: |
           [[ "$EVIDENCE_RUN" =~ ^[0-9]+$ ]] || exit 1
           gh run download "$EVIDENCE_RUN" --repo "$GITHUB_REPOSITORY" --name "verification-$EVIDENCE_RUN" --dir /tmp/verification
-          python3 tools/ci/post-ui-evidence.py /tmp/verification/reports/ui-snapshots --run-id "$EVIDENCE_RUN"
+          snapshot_dir="$(find /tmp/verification -type d -name ui-snapshots -print -quit)"
+          test -n "$snapshot_dir"
+          python3 tools/ci/post-ui-evidence.py "$snapshot_dir" --run-id "$EVIDENCE_RUN"
 
   build:
     if: github.event_name != 'workflow_dispatch' || inputs.evidence_run == ''
