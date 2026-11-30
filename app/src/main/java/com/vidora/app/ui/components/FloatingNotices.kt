@@ -39,7 +39,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
+import com.vidora.app.ui.theme.LiquidFilledTonalButton as FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -68,6 +68,7 @@ import com.vidora.app.Graph
 import com.vidora.app.ui.icons.BrandGlyphs
 import com.vidora.app.ui.icons.IosGlyphs
 import com.vidora.app.ui.theme.GlassWindowBlur
+import com.vidora.app.ui.theme.glass
 import com.vidora.app.ui.theme.glassEdge
 import com.vidora.app.util.UpdateInfo
 import com.vidora.app.util.UpdateState
@@ -108,7 +109,8 @@ fun FloatingCard(
                 Column(
                     Modifier.widthIn(max = 520.dp).fillMaxWidth()
                         .clip(shape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f))
+                        .then(if (com.vidora.app.ui.theme.LocalGlass.current.enabled) Modifier.glass(shape, tint = MaterialTheme.colorScheme.surfaceContainerHigh, fallbackAlpha = 0.97f)
+                            else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh))
                         .border(0.7.dp, glassEdge(), shape)
                         .clickable(remember { MutableInteractionSource() }, null) { } // swallow taps
                         .padding(20.dp),

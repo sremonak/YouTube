@@ -33,7 +33,7 @@ fun LiquidButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     val active = LocalGlass.current.enabled
-    androidx.compose.material3.Button(onClick, if (active) modifier.glass(shape, tint = colors.containerColor, fallbackAlpha = if (enabled) 0.94f else 0.3f) else modifier,
+    androidx.compose.material3.Button(onClick, if (active) modifier.heightIn(min = VidoraSpace.touch).glass(shape, tint = colors.containerColor, fallbackAlpha = if (enabled) 0.94f else 0.3f) else modifier,
         enabled = enabled, shape = shape,
         colors = if (active) colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent) else colors,
         elevation = if (active) null else ButtonDefaults.buttonElevation(), contentPadding = contentPadding, content = content)
@@ -43,14 +43,14 @@ fun LiquidButton(
 fun LiquidTextButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
     val active = LocalGlass.current.enabled
     androidx.compose.material3.TextButton(onClick,
-        modifier = if (active) modifier.padding(2.dp).glass(CircleShape, fallbackAlpha = if (enabled) 0.70f else 0.35f) else modifier,
+        modifier = if (active) modifier.heightIn(min = VidoraSpace.touch).padding(2.dp).glass(CircleShape, fallbackAlpha = if (enabled) 0.70f else 0.35f) else modifier,
         enabled = enabled, content = content)
 }
 
 @Composable
 fun LiquidOutlinedButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
     androidx.compose.material3.OutlinedButton(onClick,
-        modifier = if (LocalGlass.current.enabled) modifier.glass(ButtonDefaults.outlinedShape, fallbackAlpha = 0.76f) else modifier,
+        modifier = if (LocalGlass.current.enabled) modifier.heightIn(min = VidoraSpace.touch).glass(ButtonDefaults.outlinedShape, fallbackAlpha = 0.76f) else modifier,
         enabled = enabled, border = if (LocalGlass.current.enabled) null else ButtonDefaults.outlinedButtonBorder(enabled), content = content)
 }
 
@@ -202,4 +202,9 @@ fun LiquidSlider(value: Float, onValueChange: (Float) -> Unit, modifier: Modifie
     androidx.compose.material3.Slider(value, onValueChange,
         modifier = if (LocalGlass.current.enabled) modifier.glass(CircleShape, fallbackAlpha = 0.65f).padding(horizontal = 8.dp) else modifier,
         enabled = enabled, valueRange = valueRange, steps = steps, onValueChangeFinished = onValueChangeFinished)
+}
+
+@Composable
+fun LiquidFilledTonalButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
+    LiquidButton(onClick, modifier, enabled, colors = ButtonDefaults.filledTonalButtonColors(), content = content)
 }

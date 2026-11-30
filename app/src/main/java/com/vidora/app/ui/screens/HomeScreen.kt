@@ -1,5 +1,7 @@
 package com.vidora.app.ui.screens
 
+import com.vidora.app.ui.theme.glass
+
 import com.vidora.app.ui.theme.LiquidIconButton as IconButton
 import com.vidora.app.ui.theme.LiquidTopAppBar as TopAppBar
 
@@ -260,10 +262,14 @@ fun BrandLogo(name: String) {
 /** YouTube's flat category chip: inverted colours when selected, 8 dp corners, no outline. */
 @Composable
 fun YtChip(selected: Boolean, onClick: () -> Unit, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    val liquid = com.vidora.app.ui.theme.LocalGlass.current.enabled
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(if (liquid) 50 else 8)
     androidx.compose.material3.Surface(
+        modifier = if (liquid) Modifier.glass(shape, tint = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.surface, fallbackAlpha = 0.94f) else Modifier,
         onClick = onClick,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+        shape = if (liquid) shape else androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
         color = when {
+            liquid -> androidx.compose.ui.graphics.Color.Transparent
             selected -> MaterialTheme.colorScheme.onSurface
             com.vidora.app.ui.theme.LocalGlass.current.enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
             else -> MaterialTheme.colorScheme.surfaceContainerHigh
