@@ -1,6 +1,7 @@
 package com.vidora.app
 
 import androidx.compose.ui.test.*
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
@@ -116,6 +117,13 @@ class GuestReleaseGateTest {
         val capture = shell("screencap -p /sdcard/Download/vidora-ui-snapshots/home-clean.png")
         val exported = shell("ls /sdcard/Download/vidora-ui-snapshots/home-clean.png").trim()
         assertTrue("Home capture/export failed: $directory $capture $exported", exported.endsWith("/home-clean.png"))
+        // Exercise real live theme switching and the inset navigation, not only a component gallery.
+        runBlocking { Graph.settings.update { it.copy(glassUi = true) } }
+        compose.waitUntil(5000) { Graph.settingsState.value.glassUi }
+        compose.waitForIdle()
+        compose.onNodeWithTag("nav-downloads").assertIsDisplayed().assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+        compose.onNodeWithTag("nav-music").assertIsDisplayed()
+        shell("screencap -p /sdcard/Download/vidora-ui-snapshots/reference-home-glass.png")
         compose.onNodeWithText("Downloads").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Downloads").fetchSemanticsNodes(atLeastOneRootRequired = false).size >= 2 }
         compose.onNodeWithText("You").performClick()
