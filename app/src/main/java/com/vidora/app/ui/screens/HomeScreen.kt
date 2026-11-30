@@ -224,7 +224,7 @@ private suspend fun loadSection(section: HomeSection, country: String): PageResu
 private fun ContinueWatchingRow(entries: List<com.vidora.app.data.HistoryEntry>, actions: VideoActions, onHide: () -> Unit) {
     Column(Modifier.padding(bottom = 8.dp)) {
         com.vidora.app.ui.components.SectionHeader("Continue watching") {
-            androidx.compose.material3.TextButton(onClick = onHide) { Text("Hide") }
+            com.vidora.app.ui.theme.LiquidTextButton(onClick = onHide) { Text("Hide") }
         }
         LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(entries, key = { it.video.url }) { h ->

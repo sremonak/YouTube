@@ -670,7 +670,7 @@ fun SettingsScreen(nav: NavHostController, s: AppSettings) {
         "interests" -> GlassAlertDialog(
             onDismissRequest = { dialog = null }, title = { Text("Local Home interests") },
             text = { Column { com.vidora.app.data.HomeRanking.interests.forEach { topic ->
-                androidx.compose.material3.FilterChip(selected = topic in s.homeInterests, label = { Text(topic) }, onClick = {
+                com.vidora.app.ui.theme.LiquidFilterChip(selected = topic in s.homeInterests, label = { Text(topic) }, onClick = {
                     update { it.copy(homeInterests = if (topic in it.homeInterests) it.homeInterests - topic else it.homeInterests + topic) }
                 })
             } } },

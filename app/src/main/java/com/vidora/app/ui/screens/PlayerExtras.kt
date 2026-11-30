@@ -375,7 +375,7 @@ fun CaptionsSheet(state: PlayerUiState, onDismiss: () -> Unit) {
                     headlineContent = { Text(sub.label) },
                     leadingContent = { RadioButton(selected = state.subtitle?.url == sub.url, onClick = null) },
                     trailingContent = {
-                        androidx.compose.material3.IconButton(onClick = { downloadCaption(ctx, details.item.title, sub) }) {
+                        com.vidora.app.ui.theme.LiquidIconButton(onClick = { downloadCaption(ctx, details.item.title, sub) }) {
                             Icon(Icons.Rounded.Download, "Download captions")
                         }
                     },
@@ -656,12 +656,12 @@ fun CommentsSheet(state: CommentsState, onSeek: (Long) -> Unit, onDismiss: () ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Avatar(Graph.account.session.value?.avatar, 28)
                     Spacer(Modifier.width(8.dp))
-                    androidx.compose.material3.OutlinedTextField(
+                    com.vidora.app.ui.theme.LiquidOutlinedTextField(
                         value = draft, onValueChange = { draft = it.take(10_000) },
                         placeholder = { Text(if (replyTo != null) "Add a reply…" else "Add a comment…") },
                         modifier = Modifier.weight(1f), maxLines = 4, shape = RoundedCornerShape(20.dp),
                     )
-                    androidx.compose.material3.IconButton(
+                    com.vidora.app.ui.theme.LiquidIconButton(
                         enabled = draft.isNotBlank() && !state.posting,
                         onClick = {
                             state.post(draft.trim(), replyTo) { ok, err ->

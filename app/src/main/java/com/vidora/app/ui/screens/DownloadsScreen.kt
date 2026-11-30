@@ -1,5 +1,7 @@
 package com.vidora.app.ui.screens
 
+import com.vidora.app.ui.theme.glass
+
 import com.vidora.app.ui.theme.LiquidTextButton as TextButton
 import com.vidora.app.ui.theme.LiquidIconButton as IconButton
 import com.vidora.app.ui.theme.LiquidFilterChip as FilterChip
@@ -231,9 +233,12 @@ private fun DownloadRow(record: DownloadRecord, onPlay: () -> Unit, onDelete: ()
     val config = LocalConfiguration.current
     val thumbnailWidth = if (config.screenWidthDp < 400 || config.fontScale > 1.3f) 96.dp else 128.dp
 
+    val liquid = com.vidora.app.ui.theme.LocalGlass.current.enabled
     Row(
-        Modifier.fillMaxWidth().clickable(enabled = record.status == DownloadStatus.COMPLETED, onClick = onPlay)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth()
+            .then(if (liquid) Modifier.padding(horizontal = 8.dp, vertical = 4.dp).glass(MaterialTheme.shapes.large, fallbackAlpha = 0.88f) else Modifier)
+            .clickable(enabled = record.status == DownloadStatus.COMPLETED, onClick = onPlay)
+            .padding(horizontal = if (liquid) 12.dp else 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Thumbnail(record.video.copy(duration = if (record.kind == DownloadKind.AUDIO) 0 else record.video.duration), Modifier.width(thumbnailWidth))

@@ -64,9 +64,9 @@ class CollectionUpgradeGateTest {
         Graph.discoveryOverride = null
         Graph.settings.update { originalSettings }
     }
-    private fun screen(content: @Composable (NavHostController) -> Unit) {
+    private fun screen(glass: Boolean = false, content: @Composable (NavHostController) -> Unit) {
         compose.setContent {
-            VidoraTheme(AppSettings(dynamicColor = false, glassUi = false)) {
+            VidoraTheme(AppSettings(dynamicColor = false, glassUi = glass)) {
                 val nav = rememberNavController()
                 NavHost(nav, startDestination = "fixture") {
                     composable("fixture") { content(nav) }
@@ -424,7 +424,7 @@ class CollectionUpgradeGateTest {
         Graph.streamOverride = { url -> StreamDetails(if (url == firstSong.url) firstSong else secondSong, "Generated audio fixture", -1, -1,
             emptyList(), listOf(AudioOption(tone.toURI().toString(), 999, 128, "audio/wav", "wav", "pcm", null, tone.length())),
             null, null, emptyList(), emptyList(), emptyList(), null) }
-        screen { MusicScreen(it, actions) }
+        screen(glass = true) { MusicScreen(it, actions) }
         compose.waitUntil(5000) { compose.onAllNodesWithText(firstSong.title).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("music-search").performTextReplacement("piano fixture music")
         compose.onNodeWithTag("music-search").performImeAction()

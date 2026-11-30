@@ -159,15 +159,24 @@ fun GlassWindowBlur(radius: Dp = 28.dp) {
     if (!LocalGlass.current.enabled || !LocalGlass.current.blurEnabled || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
     val view = LocalView.current
     val px = with(LocalDensity.current) { radius.roundToPx() }
-    DisposableEffect(view) {
+    DisposableEffect(view, px) {
+        val window = findDialogWindow(view)
+        val originalRadius = window?.attributes?.blurBehindRadius ?: 0
+        val originallyBlurred = ((window?.attributes?.flags ?: 0) and WindowManager.LayoutParams.FLAG_BLUR_BEHIND) != 0
         runCatching {
-            val window = findDialogWindow(view)
             if (window != null) {
                 window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
                 window.attributes = window.attributes.apply { blurBehindRadius = px }
             }
         }
-        onDispose { }
+        onDispose {
+            runCatching {
+                if (window != null) {
+                    if (!originallyBlurred) window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                    window.attributes = window.attributes.apply { blurBehindRadius = originalRadius }
+                }
+            }
+        }
     }
 }
 

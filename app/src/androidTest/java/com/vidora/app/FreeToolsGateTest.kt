@@ -45,8 +45,8 @@ class FreeToolsGateTest {
         Graph.downloads.items.value.forEach { Graph.downloads.remove(it.id) }; originalDownloads.forEach { Graph.downloads.upsert(it) }
         Graph.settings.update { originalSettings }
     }
-    private fun screen(content: @Composable (NavHostController) -> Unit) {
-        compose.setContent { VidoraTheme(AppSettings(glassUi = false, dynamicColor = false)) {
+    private fun screen(glass: Boolean = false, content: @Composable (NavHostController) -> Unit) {
+        compose.setContent { VidoraTheme(AppSettings(glassUi = glass, dynamicColor = false)) {
             val nav = rememberNavController()
             NavHost(nav, startDestination = "fixture") {
                 composable("fixture") { content(nav) }
@@ -79,7 +79,7 @@ class FreeToolsGateTest {
         instrumentation.context.assets.open(asset).use { input -> outputStream().use { input.copyTo(it) } }
     }
     @Test fun workbenchNavigatesToRealScriptEditorAndPersistsToLibraryBackup() {
-        screen { OfflineToolsScreen(it) }
+        screen(glass = true) { OfflineToolsScreen(it) }
         snapshot("free-tools-overview")
         compose.onNodeWithText("Teleprompter").performClick()
         enter("Script title", "Opening speech"); enter("Script", "Welcome to the free offline workshop.")
@@ -165,7 +165,7 @@ class FreeToolsGateTest {
         snapshot("free-licence-register")
     }
     @Test fun budgetAddsDecimalExpensesExactlyAndCsvMatchesTheActualLedger() {
-        screen { ProductionBudgetScreen(it) }
+        screen(glass = true) { ProductionBudgetScreen(it) }
         enter("Project name", "Weekend film"); enter("Budget limit", "10.00")
         compose.onNodeWithText("Create budget").performScrollTo().performClick()
         enter("Expense name", "Travel"); enter("Amount", "0.10")
@@ -179,7 +179,7 @@ class FreeToolsGateTest {
         snapshot("free-production-budget")
     }
     @Test fun citationFormGeneratesAnActualShareableSourceReference() {
-        screen { CitationScreen(it) }
+        screen(glass = true) { CitationScreen(it) }
         enter("Title", "Open learning"); enter("Creator", "Example teacher"); enter("Source URL", "https://example.org/lesson")
         enter("Year (optional)", "2026"); enter("Timestamp HH:MM:SS (optional)", "00:01:20")
         compose.onNodeWithText("Generate citation").performScrollTo().performClick()
@@ -200,7 +200,7 @@ class FreeToolsGateTest {
         val record = DownloadRecord("compact-audio", VideoItem("https://example.org/audio", "A favourite recording"), DownloadKind.AUDIO,
             qualityLabel = "Original", fileName = "recording.mp3", status = DownloadStatus.COMPLETED, totalBytes = 5242880)
         Graph.downloads.upsert(record)
-        screen { DownloadsScreen(it) }
+        screen(glass = true) { DownloadsScreen(it) }
         compose.onNodeWithText("Batch actions").assertDoesNotExist()
         compose.onNodeWithText("Reset filters").assertDoesNotExist()
         snapshot("free-clean-downloads")

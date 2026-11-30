@@ -254,7 +254,7 @@ private fun MoreButton(item: VideoItem, actions: VideoActions, expanded: Boolean
     if (explanation) com.vidora.app.ui.theme.GlassAlertDialog(
         onDismissRequest = { explanation = false }, title = { Text("Why this video?") },
         text = { Text(com.vidora.app.data.HomeRanking.why(Graph.region.state.value.code, homeSettings, item)) },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = { explanation = false }) { Text("Close") } },
+        confirmButton = { com.vidora.app.ui.theme.LiquidTextButton(onClick = { explanation = false }) { Text("Close") } },
     )
     val scope = rememberCoroutineScope()
     if (playlistSheet) AddToPlaylistSheet(item) { playlistSheet = false }
@@ -395,7 +395,7 @@ fun EntryGrid(
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column {
                     EmptyState("No results match your filters", "Try a different length, date or turn off some content filters.")
-                    if (!paged.endReached) androidx.compose.material3.TextButton(onClick = { paged.loadMore() }) { Text("Check more results") }
+                    if (!paged.endReached) com.vidora.app.ui.theme.LiquidTextButton(onClick = { paged.loadMore() }) { Text("Check more results") }
                 }
             }
         }
