@@ -1,5 +1,17 @@
 package com.vidora.app.ui.screens
 
+import com.vidora.app.ui.theme.glass
+
+import com.vidora.app.ui.theme.LiquidSwitch as Switch
+import com.vidora.app.ui.theme.LiquidSlider as Slider
+
+import com.vidora.app.ui.theme.LiquidTextButton as TextButton
+import com.vidora.app.ui.theme.LiquidIconButton as IconButton
+import com.vidora.app.ui.theme.LiquidFilterChip as FilterChip
+import com.vidora.app.ui.theme.LiquidOutlinedTextField as OutlinedTextField
+import com.vidora.app.ui.theme.LiquidListItem as ListItem
+import com.vidora.app.ui.theme.LiquidTopAppBar as TopAppBar
+
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.heightIn
 
@@ -57,19 +69,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -351,9 +355,8 @@ fun SettingsScreen(nav: NavHostController, s: AppSettings) {
             }
             item {
                 SwitchRow(
-                    "Glass UI",
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) "Frosted, see-through navigation bar, mini player and player controls (real blur)"
-                    else "Frosted, see-through bars (blur needs Android 12+, a tint is used here)",
+                    "Liquid Glass",
+                    "Glass cards, controls, search, menus, sheets and navigation. Supported Android 12+ devices also blur floating backdrops; low-memory/reduced-motion mode uses a lightweight frosted finish.",
                     s.glassUi
                 ) { v -> update { it.copy(glassUi = v) } }
             }
@@ -667,7 +670,7 @@ fun SettingsScreen(nav: NavHostController, s: AppSettings) {
         "interests" -> GlassAlertDialog(
             onDismissRequest = { dialog = null }, title = { Text("Local Home interests") },
             text = { Column { com.vidora.app.data.HomeRanking.interests.forEach { topic ->
-                androidx.compose.material3.FilterChip(selected = topic in s.homeInterests, label = { Text(topic) }, onClick = {
+                com.vidora.app.ui.theme.LiquidFilterChip(selected = topic in s.homeInterests, label = { Text(topic) }, onClick = {
                     update { it.copy(homeInterests = if (topic in it.homeInterests) it.homeInterests - topic else it.homeInterests + topic) }
                 })
             } } },
@@ -908,7 +911,8 @@ private fun SettingsSearchField(query: String, onChange: (String) -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     Row(
         Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp).fillMaxWidth().heightIn(min = 48.dp)
-            .clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(horizontal = 12.dp),
+            .then(if (com.vidora.app.ui.theme.LocalGlass.current.enabled) Modifier.glass(shape, fallbackAlpha = 0.28f)
+                else Modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHighest)).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Rounded.Search, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)

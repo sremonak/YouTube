@@ -1,5 +1,10 @@
 package com.vidora.app.ui.screens
 
+import com.vidora.app.ui.theme.LiquidTextButton as TextButton
+import com.vidora.app.ui.theme.LiquidIconButton as IconButton
+import com.vidora.app.ui.theme.LiquidListItem as ListItem
+import com.vidora.app.ui.theme.LiquidTopAppBar as TopAppBar
+
 import com.vidora.app.ui.theme.GlassAlertDialog
 import androidx.compose.ui.res.stringResource
 import com.vidora.app.R
@@ -45,13 +50,9 @@ import com.vidora.app.ui.icons.WatchLater
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -203,6 +204,7 @@ fun LibraryScreen(nav: NavHostController, actions: VideoActions) {
             }
             item {
                 LibraryGroup("Personal tools") {
+                    LibraryRow(Icons.Rounded.Settings, "Offline tools", "Create, inspect & organise · no paid service") { nav.navigate(Routes.TOOLS) }
                     LibraryRow(Icons.Rounded.VideoLibrary, "Listening hub", "Podcasts, schedules, audio profiles, queues & backups") { nav.navigate(Routes.LISTENING_HUB) }
                     LibraryRow(Icons.Rounded.VideoLibrary, "On this device", "Chosen audio/video files and folders") { nav.navigate(Routes.DEVICE_MEDIA) }
                     LibraryRow(Icons.Rounded.AutoAwesome, "Smart playlists", "Rules that update from your saved library") { nav.navigate(Routes.SMART_PLAYLISTS) }

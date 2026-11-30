@@ -38,6 +38,7 @@ data class LibraryData(
     val listeningEnabled: Boolean = true,
     val podcasts: List<PodcastSubscription> = emptyList(),
     val savedQueues: List<SavedQueue> = emptyList(),
+    val creatorTools: CreatorToolsData = CreatorToolsData(),
 )
 
 /** Explicit local timestamp, independent of resume/history measurements. Included in library backup. */
@@ -295,12 +296,19 @@ class LibraryStore(context: Context, private val scope: CoroutineScope) {
         mutate { d -> d.copy(savedQueues = listOf(checked) + d.savedQueues.filter { it.id != checked.id }) }
     }
     fun deleteQueue(id: String) = mutate { d -> d.copy(savedQueues = d.savedQueues.filter { it.id != id }) }
-    fun restoreSnapshot(preview: SnapshotPreview) = mutate { preview.snapshot.library }
+    fun editCreatorTools(transform: (CreatorToolsData) -> CreatorToolsData) = mutate { d ->
+        d.copy(creatorTools = transform(d.creatorTools).checked())
+    }
+    fun restoreSnapshot(preview: SnapshotPreview) {
+        preview.snapshot.library.creatorTools.checked()
+        mutate { preview.snapshot.library }
+    }
 
     // backup / restore
     fun exportJson(): String = json.encodeToString(LibraryData.serializer(), _data.value)
     fun importJson(text: String): Boolean = runCatching {
         val imported = json.decodeFromString(LibraryData.serializer(), text)
+        imported.creatorTools.checked()
         mutate { imported }
     }.isSuccess
 }

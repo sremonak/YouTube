@@ -1,6 +1,7 @@
 package com.vidora.app.ui
 
 import com.vidora.app.ui.theme.glass
+import com.vidora.app.ui.theme.liquidBackdrop
 import com.vidora.app.ui.theme.glassSource
 import androidx.compose.ui.layout.onSizeChanged
 import com.vidora.app.R
@@ -17,6 +18,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.ime
@@ -89,6 +92,13 @@ import com.vidora.app.ui.screens.SubscriptionsScreen
 import com.vidora.app.ui.screens.VideoListScreen
 
 object Routes {
+    const val TOOLS = "offline-tools"
+    const val PROMPTER = "teleprompter"
+    const val INSPECTOR = "media-inspector"
+    const val JOURNAL = "video-journal"
+    const val CITATION = "source-citation"
+    const val LICENCES = "licence-register"
+    const val BUDGET = "production-budget"
     const val LISTENING_HUB = "listening-hub"
     const val PODCASTS = "podcasts"
     const val SCHEDULER = "download-scheduler"
@@ -209,7 +219,8 @@ fun AppRoot(activity: MainActivity, settings: AppSettings) {
     val lowRam = androidx.compose.runtime.remember {
         (activity.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager).isLowRamDevice
     }
-    val glassOn = settings.glassUi && !lowRam && !com.vidora.app.ui.theme.LocalReducedMotion.current
+    val glassOn = settings.glassUi
+    val blurOn = glassOn && !lowRam && !com.vidora.app.ui.theme.LocalReducedMotion.current
     androidx.compose.runtime.SideEffect { com.vidora.app.ui.icons.IconStyle.ios = settings.iosIcons }
     val density = androidx.compose.ui.platform.LocalDensity.current
     var chromePx by remember { mutableStateOf(0) }
@@ -222,13 +233,13 @@ fun AppRoot(activity: MainActivity, settings: AppSettings) {
     val padContent = !glassOn || route == Routes.SHORTS
 
     androidx.compose.runtime.CompositionLocalProvider(
-        com.vidora.app.ui.theme.LocalGlass provides com.vidora.app.ui.theme.GlassPrefs(glassOn, glassState),
+        com.vidora.app.ui.theme.LocalGlass provides com.vidora.app.ui.theme.GlassPrefs(glassOn, glassState, blurOn),
         com.vidora.app.ui.theme.LocalBottomChrome provides if (padContent) 0.dp else bottomChrome,
     ) {
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding()) {
+    Box(Modifier.fillMaxSize().testTag(if (glassOn) "liquid-glass-root" else "standard-ui-root").liquidBackdrop().imePadding()) {
         Row(Modifier.fillMaxSize()) {
             if (wide && showNav) {
-                NavigationRail(Modifier.statusBarsPadding()) {
+                NavigationRail(Modifier.statusBarsPadding().then(if (glassOn) Modifier.glass(androidx.compose.foundation.shape.RoundedCornerShape(24.dp)) else Modifier), containerColor = if (glassOn) Color.Transparent else MaterialTheme.colorScheme.surface) {
                     topDestinations.forEach { d ->
                         NavigationRailItem(
                             selected = route == d.route,
@@ -242,12 +253,12 @@ fun AppRoot(activity: MainActivity, settings: AppSettings) {
             Box(
                 Modifier.weight(1f).fillMaxSize()
                     .padding(bottom = if (padContent && !wide) bottomChrome else 0.dp)
-                    .glassSource(glassState, glassOn && !padContent && (showNav || showMini))
-                    .background(MaterialTheme.colorScheme.background)
+                    .glassSource(glassState, blurOn && !padContent && (showNav || showMini))
+                    .liquidBackdrop()
             ) {
                 // Inside the captured content glass can't sample itself → frosted tint only.
                 androidx.compose.runtime.CompositionLocalProvider(
-                    com.vidora.app.ui.theme.LocalGlass provides com.vidora.app.ui.theme.GlassPrefs(glassOn, null)
+                    com.vidora.app.ui.theme.LocalGlass provides com.vidora.app.ui.theme.GlassPrefs(glassOn, null, blurOn)
                 ) {
                 NavHost(nav, startDestination = Routes.HOME, modifier = Modifier.fillMaxSize()) {
                     composable(Routes.HOME) { HomeScreen(nav, actions, settings) }
@@ -257,6 +268,13 @@ fun AppRoot(activity: MainActivity, settings: AppSettings) {
                     composable(Routes.AUDIO_PROFILES) { com.vidora.app.ui.screens.AudioProfilesScreen(nav) }
                     composable(Routes.SAVED_QUEUES) { com.vidora.app.ui.screens.SavedQueuesScreen(nav) }
                     composable(Routes.SNAPSHOTS) { com.vidora.app.ui.screens.SnapshotsScreen(nav) }
+                    composable(Routes.TOOLS) { com.vidora.app.ui.screens.OfflineToolsScreen(nav) }
+                    composable(Routes.PROMPTER) { com.vidora.app.ui.screens.TeleprompterScreen(nav) }
+                    composable(Routes.INSPECTOR) { com.vidora.app.ui.screens.MediaInspectorScreen(nav) }
+                    composable(Routes.JOURNAL) { com.vidora.app.ui.screens.VideoJournalScreen(nav) }
+                    composable(Routes.CITATION) { com.vidora.app.ui.screens.CitationScreen(nav) }
+                    composable(Routes.LICENCES) { com.vidora.app.ui.screens.LicenceRegisterScreen(nav) }
+                    composable(Routes.BUDGET) { com.vidora.app.ui.screens.ProductionBudgetScreen(nav) }
                     composable(Routes.MUSIC) { com.vidora.app.ui.screens.MusicScreen(nav, actions) }
                     composable(Routes.MUSIC_DOWNLOADS) { DownloadsScreen(nav, initialAudio = true) }
                     composable(Routes.DEVICE_MEDIA) { com.vidora.app.ui.screens.DeviceLibraryScreen(nav) }
@@ -328,8 +346,11 @@ fun AppRoot(activity: MainActivity, settings: AppSettings) {
                             else -> MaterialTheme.colorScheme.background
                         },
                         tonalElevation = 0.dp,
-                        modifier = if (glassNav) Modifier.heightIn(min = if (window.fontScale > 1.3f) 104.dp else 80.dp).glass(
-                            androidx.compose.foundation.shape.RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
+                        windowInsets = if (glassNav) WindowInsets(0, 0, 0, 0) else androidx.compose.material3.NavigationBarDefaults.windowInsets,
+                        modifier = if (glassNav) Modifier.testTag("floating-glass-navigation").navigationBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp).height(if (window.fontScale > 1.3f) 88.dp else 64.dp).glass(
+                            androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
+                            tint = com.vidora.app.ui.theme.LiquidOptics.scene(MaterialTheme.colorScheme.background).base,
+                            fallbackAlpha = 0.86f,
                         ) else Modifier.heightIn(min = if (window.fontScale > 1.3f) 104.dp else 80.dp),
                     ) {
                         val fg = if (onShorts) Color.White else MaterialTheme.colorScheme.onSurface

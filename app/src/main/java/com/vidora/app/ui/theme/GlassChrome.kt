@@ -92,24 +92,24 @@ fun GlassPage(
     SubcomposeLayout(modifier.fillMaxSize()) { constraints ->
         val loose = constraints.copy(minWidth = constraints.maxWidth, minHeight = 0)
         val headerPlaceables = subcompose("header") {
-            CompositionLocalProvider(LocalGlass provides GlassPrefs(true, state)) {
+            CompositionLocalProvider(LocalGlass provides prefs.copy(state = state)) {
                 Column(
                     Modifier.fillMaxWidth()
-                        .glass(RectangleShape, tint = bg, border = false, strength = 1f)
+                        .glass(RectangleShape, tint = LiquidOptics.scene(bg).base, border = false, strength = 1f)
                         .drawBehind {
                             drawLine(hairline, Offset(0f, size.height), Offset(size.width, size.height), 1f)
                         }
                 ) {
-                    CompositionLocalProvider(LocalGlass provides GlassPrefs(true, null)) { header() }
+                    CompositionLocalProvider(LocalGlass provides prefs.copy(state = null)) { header() }
                 }
             }
         }.map { it.measure(loose) }
         val headerHeight = headerPlaceables.maxOfOrNull { it.height } ?: 0
         val topDp = with(density) { headerHeight.toDp() }
         val contentPlaceables = subcompose("content") {
-            Box(Modifier.fillMaxSize().glassSource(state, true).background(bg)) {
+            Box(Modifier.fillMaxSize().glassSource(state, prefs.blurEnabled).liquidBackdrop()) {
                 CompositionLocalProvider(
-                    LocalGlass provides GlassPrefs(true, null),
+                    LocalGlass provides prefs.copy(state = null),
                     LocalTopChrome provides topDp,
                 ) { content() }
             }
@@ -156,18 +156,27 @@ fun GlassRefreshBox(
  */
 @Composable
 fun GlassWindowBlur(radius: Dp = 28.dp) {
-    if (!LocalGlass.current.enabled || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+    if (!LocalGlass.current.enabled || !LocalGlass.current.blurEnabled || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
     val view = LocalView.current
     val px = with(LocalDensity.current) { radius.roundToPx() }
-    DisposableEffect(view) {
+    DisposableEffect(view, px) {
+        val window = findDialogWindow(view)
+        val originalRadius = window?.attributes?.blurBehindRadius ?: 0
+        val originallyBlurred = ((window?.attributes?.flags ?: 0) and WindowManager.LayoutParams.FLAG_BLUR_BEHIND) != 0
         runCatching {
-            val window = findDialogWindow(view)
             if (window != null) {
                 window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
                 window.attributes = window.attributes.apply { blurBehindRadius = px }
             }
         }
-        onDispose { }
+        onDispose {
+            runCatching {
+                if (window != null) {
+                    if (!originallyBlurred) window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                    window.attributes = window.attributes.apply { blurBehindRadius = originalRadius }
+                }
+            }
+        }
     }
 }
 
@@ -183,7 +192,7 @@ private fun findDialogWindow(view: View): android.view.Window? {
 /** Translucent sheet/dialog fill used with [GlassWindowBlur]. */
 @Composable
 fun glassContainerColor(solid: Color = MaterialTheme.colorScheme.surfaceContainerLow): Color =
-    if (LocalGlass.current.enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) solid.copy(alpha = 0.80f) else solid
+    if (LocalGlass.current.enabled) solid.copy(alpha = if (LocalGlass.current.blurEnabled && glassBlurSupported) 0.94f else 0.99f) else solid
 
 @Composable
 internal fun glassEdge(): Brush {
@@ -208,6 +217,8 @@ fun GlassBottomSheet(
     val shape = RoundedCornerShape(topStart = VidoraSpace.sheetCorner, topEnd = VidoraSpace.sheetCorner)
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
+        // ModalBottomSheet owns the translated surface. An outer clip/draw modifier
+        // would stay at the un-translated window origin and hide the sheet content.
         modifier = if (glass) modifier.border(0.7.dp, glassEdge(), shape) else modifier,
         sheetState = sheetState,
         shape = shape,
@@ -236,13 +247,13 @@ fun GlassAlertDialog(
     AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = { GlassWindowBlur(); confirmButton() },
-        modifier = if (glass) modifier.border(0.7.dp, glassEdge(), shape) else modifier,
+        modifier = if (glass) modifier.glass(shape, tint = MaterialTheme.colorScheme.surfaceContainerHigh, fallbackAlpha = 0.97f) else modifier,
         dismissButton = dismissButton,
         icon = icon,
         title = title,
         text = text,
         shape = shape,
-        containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+        containerColor = if (glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = if (glass) 0.dp else androidx.compose.material3.AlertDialogDefaults.TonalElevation,
     )
 }
@@ -258,7 +269,7 @@ fun GlassCard(
     val glass = LocalGlass.current.enabled
     val base = tint ?: MaterialTheme.colorScheme.surfaceContainer
     Column(
-        if (glass) modifier.glass(shape, tint = base, fallbackAlpha = 0.72f)
+        if (glass) modifier.glass(shape, tint = base, fallbackAlpha = 0.28f)
         else modifier.background(base, shape),
         content = content,
     )

@@ -1,6 +1,8 @@
 package com.vidora.app
 
 import androidx.compose.ui.test.*
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
@@ -116,6 +118,26 @@ class GuestReleaseGateTest {
         val capture = shell("screencap -p /sdcard/Download/vidora-ui-snapshots/home-clean.png")
         val exported = shell("ls /sdcard/Download/vidora-ui-snapshots/home-clean.png").trim()
         assertTrue("Home capture/export failed: $directory $capture $exported", exported.endsWith("/home-clean.png"))
+        // Exercise real live theme switching and the inset navigation, not only a component gallery.
+        runBlocking { Graph.settings.update { it.copy(glassUi = true) } }
+        compose.waitUntil(5000) {
+            compose.onAllNodesWithTag("liquid-glass-root").fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() &&
+                compose.onAllNodesWithTag("floating-glass-navigation").fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+        }
+        compose.onNodeWithTag("liquid-glass-root").assertIsDisplayed()
+        compose.onNodeWithTag("floating-glass-navigation").assertIsDisplayed()
+        compose.mainClock.advanceTimeByFrame()
+        compose.waitForIdle()
+        instrumentation.waitForIdleSync()
+        compose.onNodeWithTag("nav-downloads").assertIsDisplayed().assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp).assertHeightIsEqualTo(64.dp)
+        compose.onNodeWithTag("nav-music").assertIsDisplayed()
+        // PixelCopy synchronizes the app's rendered frame; shell screencap after a live
+        // preference switch can return the pre-switch compositor buffer on the emulator.
+        val glassCapture = File(context.getExternalFilesDir(null), "reference-home-glass.png")
+        compose.onNodeWithTag("liquid-glass-root").captureToImage().asAndroidBitmap().let { bitmap ->
+            glassCapture.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        shell("cp ${glassCapture.absolutePath} /sdcard/Download/vidora-ui-snapshots/reference-home-glass.png")
         compose.onNodeWithText("Downloads").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Downloads").fetchSemanticsNodes(atLeastOneRootRequired = false).size >= 2 }
         compose.onNodeWithText("You").performClick()

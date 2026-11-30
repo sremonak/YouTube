@@ -1,5 +1,7 @@
 package com.vidora.app.ui
 
+import com.vidora.app.ui.theme.LiquidButton as Button
+
 import com.vidora.app.ui.theme.GlassBottomSheet
 import androidx.compose.ui.res.stringResource
 import com.vidora.app.R
@@ -26,7 +28,6 @@ import androidx.compose.material.icons.Icons
 import com.vidora.app.ui.icons.Audiotrack
 import com.vidora.app.ui.icons.Download
 import com.vidora.app.ui.icons.Movie
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon

@@ -1,5 +1,8 @@
 package com.vidora.app.ui.screens
 
+import com.vidora.app.ui.theme.LiquidButton as Button
+import com.vidora.app.ui.theme.LiquidIconButton as IconButton
+
 import androidx.compose.ui.res.stringResource
 import com.vidora.app.R
 import androidx.compose.foundation.background
@@ -20,11 +23,9 @@ import com.vidora.app.ui.icons.Download
 import com.vidora.app.ui.icons.PlayArrow
 import com.vidora.app.ui.icons.ArrowBack
 import com.vidora.app.ui.icons.Verified
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Tab
@@ -107,13 +108,13 @@ fun ChannelScreen(nav: NavHostController, actions: VideoActions, url: String) {
                                 if (loadedVideos.isNotEmpty()) {
                                     var batch by remember { mutableStateOf(false) }
                                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        androidx.compose.material3.AssistChip(
+                                        com.vidora.app.ui.theme.LiquidAssistChip(
                                             onClick = { Graph.player.play(loadedVideos.first(), loadedVideos); nav.navigate(com.vidora.app.ui.Routes.PLAYER) },
                                             label = { Text(stringResource(R.string.ui_play_all)) },
                                             leadingIcon = { Icon(Icons.Rounded.PlayArrow, null, Modifier.size(18.dp)) }
                                         )
                                         Spacer(Modifier.width(8.dp))
-                                        androidx.compose.material3.AssistChip(
+                                        com.vidora.app.ui.theme.LiquidAssistChip(
                                             onClick = { batch = true },
                                             label = { Text("Download ${loadedVideos.size}") },
                                             leadingIcon = { Icon(Icons.Rounded.Download, null, Modifier.size(18.dp)) }

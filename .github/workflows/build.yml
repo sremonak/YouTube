@@ -7,17 +7,41 @@ on:
     paths-ignore: ["**.md"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      evidence_run:
+        description: "Optional completed run ID: return exact UI evidence only (no APK build/publication)"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: write
   pull-requests: write
 
 concurrency:
-  group: build-${{ github.ref }}
+  group: build-${{ github.ref }}${{ inputs.evidence_run && '-evidence' || '' }}
   cancel-in-progress: true
 
 jobs:
+  return-evidence:
+    if: github.event_name == 'workflow_dispatch' && inputs.evidence_run != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Return exact previously generated UI evidence without building or releasing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVIDENCE_RUN: ${{ inputs.evidence_run }}
+        run: |
+          [[ "$EVIDENCE_RUN" =~ ^[0-9]+$ ]] || exit 1
+          gh run download "$EVIDENCE_RUN" --repo "$GITHUB_REPOSITORY" --name "verification-$EVIDENCE_RUN" --dir /tmp/verification
+          snapshot_dir="$(find /tmp/verification -type d -name ui-snapshots -print -quit)"
+          test -n "$snapshot_dir"
+          python3 tools/ci/post-ui-evidence.py "$snapshot_dir" --run-id "$EVIDENCE_RUN"
+
   build:
+    if: github.event_name != 'workflow_dispatch' || inputs.evidence_run == ''
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -128,18 +152,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python3 - <<'PYUI'
-          import pathlib,gzip,base64,json
-          for image in pathlib.Path('app/build/reports/ui-snapshots').glob('*.png'):
-              payload=json.dumps({'name':image.name,'png_base64':base64.b64encode(image.read_bytes()).decode()})
-              encoded=base64.b64encode(gzip.compress(payload.encode())).decode()
-              comment=pathlib.Path('/tmp/ui-'+image.stem+'.txt')
-              comment.write_text('VIDORA_UI_CANDIDATE\n'+encoded)
-          PYUI
-          for file in /tmp/ui-*.txt; do
-            [ -f "$file" ] || continue
-            gh pr comment 1 --body-file "$file"
-          done
+          python3 tools/ci/post-ui-evidence.py app/build/reports/ui-snapshots --run-id "${{ github.run_id }}"
 
       - name: Dependency inventory
         run: ./gradlew :app:dependencies --configuration releaseRuntimeClasspath > dependency-inventory.txt

@@ -19,7 +19,7 @@ data class LibrarySnapshot(val format: String = "orvixa-library", val version: I
 
 data class SnapshotPreview(val snapshot: LibrarySnapshot) {
     val summary: String get() = snapshot.library.let { d ->
-        "${d.history.size} history items · ${d.favorites.size} likes · ${d.watchLater.size} watch later · ${d.playlists.size} playlists · ${d.bookmarks.size} saved moments · ${d.subscriptions.size} channels · ${d.podcasts.size} podcasts · ${d.savedQueues.size} queues · ${d.deviceMedia.size} device entries\n\nReplaces this device's library, including saved searches, rules, speeds and listening totals. Audio/video files, account credentials and settings are not included. Device file permissions are not transferred; you may need to choose those files again."
+        "${d.history.size} history items · ${d.favorites.size} likes · ${d.watchLater.size} watch later · ${d.playlists.size} playlists · ${d.bookmarks.size} saved moments · ${d.subscriptions.size} channels · ${d.podcasts.size} podcasts · ${d.savedQueues.size} queues · ${d.deviceMedia.size} device entries · ${d.creatorTools.scripts.size} scripts · ${d.creatorTools.journal.size} journal entries · ${d.creatorTools.licences.size} licences · ${d.creatorTools.budgets.size} budgets\n\nReplaces this device's library, including saved searches, rules, speeds and listening totals. Audio/video files, account credentials and settings are not included. Device file permissions are not transferred; you may need to choose those files again."
     }
 }
 object SnapshotCodec {
@@ -29,6 +29,7 @@ object SnapshotCodec {
         require(text.toByteArray(Charsets.UTF_8).size <= BackupFiles.MAX_BYTES) { "Snapshot is too large" }
         val s = json.decodeFromString(LibrarySnapshot.serializer(), text)
         require(s.format == "orvixa-library" && s.version == 1 && s.createdAt > 0) { "Unsupported snapshot format/version" }
+        s.library.creatorTools.checked()
         require(s.library.savedQueues.size <= 100 && s.library.podcasts.size <= 100) { "Snapshot exceeds collection limits" }
         s.library.savedQueues.forEach { it.checked() }
         s.library.podcasts.forEach { feed ->

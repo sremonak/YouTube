@@ -1,5 +1,15 @@
 package com.vidora.app.ui.screens
 
+import com.vidora.app.ui.theme.glass
+import com.vidora.app.ui.theme.liquidCardDepth
+
+import com.vidora.app.ui.theme.LiquidTextButton as TextButton
+import com.vidora.app.ui.theme.LiquidIconButton as IconButton
+import com.vidora.app.ui.theme.LiquidFilterChip as FilterChip
+import com.vidora.app.ui.theme.LiquidOutlinedTextField as OutlinedTextField
+import com.vidora.app.ui.theme.LiquidDropdownMenu as DropdownMenu
+import com.vidora.app.ui.theme.LiquidTopAppBar as TopAppBar
+
 import com.vidora.app.ui.theme.GlassAlertDialog
 import androidx.compose.ui.res.stringResource
 import com.vidora.app.R
@@ -31,18 +41,20 @@ import com.vidora.app.ui.icons.MoreVert
 import com.vidora.app.ui.icons.PlayArrow
 import com.vidora.app.ui.icons.Refresh
 import com.vidora.app.ui.icons.Share
+import com.vidora.app.ui.icons.Settings
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,7 +80,6 @@ import com.vidora.app.download.DownloadDashboard
 import com.vidora.app.download.DownloadView
 import com.vidora.app.download.DownloadOrder
 import com.vidora.app.ui.components.ChoiceMenu
-import androidx.compose.material3.OutlinedTextField
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vidora.app.download.DownloadKind
 import com.vidora.app.download.DownloadRecord
@@ -94,7 +105,10 @@ fun DownloadsScreen(nav: NavHostController, initialAudio: Boolean = false) {
     var bulkCancel by remember { mutableStateOf<List<String>?>(null) }
     var retrying by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-
+    val focus = LocalFocusManager.current
+    var options by rememberSaveable { mutableStateOf(false) }
+    var stats by remember { mutableStateOf(false) }
+    val filtered = query.isNotBlank() || filter != 0 || view != DownloadView.ALL || order != DownloadOrder.NEWEST
 
     // Storage permission is only needed on Android 9 and older.
     LaunchedEffect(Unit) {
@@ -112,47 +126,24 @@ fun DownloadsScreen(nav: NavHostController, initialAudio: Boolean = false) {
 
     com.vidora.app.ui.theme.GlassPage(header = {
         TopAppBar(
-            title = {
-                Column {
-                    Text(stringResource(R.string.ui_downloads))
-                    Text("${items.count { it.status == DownloadStatus.COMPLETED }} files · ${Format.bytes(totalSize)}",
-                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+            title = { Text(stringResource(R.string.ui_downloads)) },
+            actions = {
+                IconButton(onClick = { stats = true }) { Icon(Icons.Rounded.Download, "Download summary") }
+                IconButton(onClick = { options = !options }) { Icon(Icons.Rounded.Settings, if (options) "Hide download options" else "Download options") }
             },
             colors = com.vidora.app.ui.theme.glassBarColors()
         )
         OutlinedTextField(query, { query = it }, singleLine = true, label = { Text("Search downloads") },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
         LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
             items(listOf("All", "Video", "Audio").withIndex().toList()) { (i, label) ->
                 FilterChip(selected = filter == i, onClick = { filter = i }, label = { Text(label) })
             }
         }
-        LazyRow(contentPadding = PaddingValues(horizontal = 8.dp)) {
-            item { ChoiceMenu(view.label, DownloadView.entries.map { it.label }) { view = DownloadView.entries[it] } }
-            item { ChoiceMenu(order.label, DownloadOrder.entries.map { it.label }) { order = DownloadOrder.entries[it] } }
-            if (!retrying) item { ChoiceMenu("Batch actions", listOf("Retry matching failed/cancelled", "Cancel matching active")) { action ->
-                if (action == 1) bulkCancel = visible.filter { DownloadDashboard.active(it.status) }.map { it.id }
-                else {
-                    val ids = visible.filter { DownloadDashboard.retryable(it.status) }.map { it.id }
-                    scope.launch {
-                        retrying = true
-                        var count = 0
-                        try {
-                            for (id in ids) if (DownloadDashboard.retryable(Graph.downloads.get(id)?.status ?: continue)) {
-                                Downloads.retry(context, id); count++
-                            }
-                            Toast.makeText(context, "$count downloads queued for retry", Toast.LENGTH_SHORT).show()
-                        } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-                        catch (_: Exception) { Toast.makeText(context, "Some downloads could not be queued. Check their status.", Toast.LENGTH_LONG).show() }
-                        finally { retrying = false }
-                    }
-                }
-            } }
-        }
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("${visible.size} matching · ${Format.bytes(DownloadDashboard.completedBytes(visible))} completed${if (retrying) " · Queueing retries…" else ""}",
-                style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+        if (filtered || retrying) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("${visible.size} results${if (retrying) " · Retrying…" else ""}", style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
             TextButton(onClick = { query = ""; filter = 0; view = DownloadView.ALL; order = DownloadOrder.NEWEST }) { Text("Reset filters") }
         }
     }) {
@@ -181,6 +172,33 @@ fun DownloadsScreen(nav: NavHostController, initialAudio: Boolean = false) {
             }
         }
     }
+
+    if (stats) GlassAlertDialog(onDismissRequest = { stats = false }, title = { Text("Downloads") },
+        text = { Text("${items.count { it.status == DownloadStatus.COMPLETED }} completed files · ${Format.bytes(totalSize)}\n${items.count { DownloadDashboard.active(it.status) }} active\n${items.count { DownloadDashboard.retryable(it.status) }} failed or cancelled") },
+        confirmButton = { TextButton(onClick = { stats = false }) { Text("Done") } })
+    if (options) GlassAlertDialog(onDismissRequest = { options = false }, title = { Text("Download options") },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) {
+            ChoiceMenu(view.label, DownloadView.entries.map { it.label }) { view = DownloadView.entries[it] }
+            ChoiceMenu(order.label, DownloadOrder.entries.map { it.label }) { order = DownloadOrder.entries[it] }
+            TextButton(onClick = { options = false; nav.navigate(Routes.SCHEDULER) }) { Text("Scheduler") }
+            if (!retrying) ChoiceMenu("Batch actions", listOf("Retry matching failed/cancelled", "Cancel matching active")) { action ->
+                options = false
+                if (action == 1) bulkCancel = visible.filter { DownloadDashboard.active(it.status) }.map { it.id }
+                else {
+                    val ids = visible.filter { DownloadDashboard.retryable(it.status) }.map { it.id }
+                    scope.launch(kotlinx.coroutines.Dispatchers.Main.immediate) {
+                        retrying = true
+                        var count = 0
+                        try {
+                            for (id in ids) if (DownloadDashboard.retryable(Graph.downloads.get(id)?.status ?: continue)) { Downloads.retry(context, id); count++ }
+                            Toast.makeText(context, "$count downloads queued for retry", Toast.LENGTH_SHORT).show()
+                        } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+                        catch (_: Exception) { Toast.makeText(context, "Some downloads could not be queued. Check their status.", Toast.LENGTH_LONG).show() }
+                        finally { retrying = false }
+                    }
+                }
+            }
+        } }, confirmButton = { TextButton(onClick = { options = false }) { Text("Done") } })
 
     bulkCancel?.let { ids ->
         GlassAlertDialog(onDismissRequest = { bulkCancel = null }, title = { Text("Cancel ${ids.size} matching downloads?") },
@@ -214,11 +232,14 @@ private fun DownloadRow(record: DownloadRecord, onPlay: () -> Unit, onDelete: ()
     var menu by remember { mutableStateOf(false) }
     val active = record.status == DownloadStatus.RUNNING || record.status == DownloadStatus.QUEUED || record.status == DownloadStatus.MUXING
     val config = LocalConfiguration.current
-    val thumbnailWidth = if (config.screenWidthDp < 400 || config.fontScale > 1.3f) 96.dp else 128.dp
+    val thumbnailWidth = if (config.screenWidthDp < 400 || config.fontScale > 1.3f) 80.dp else 104.dp
 
+    val liquid = com.vidora.app.ui.theme.LocalGlass.current.enabled
     Row(
-        Modifier.fillMaxWidth().clickable(enabled = record.status == DownloadStatus.COMPLETED, onClick = onPlay)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth()
+            .then(if (liquid) Modifier.padding(horizontal = 6.dp, vertical = 3.dp).liquidCardDepth(MaterialTheme.shapes.large).glass(MaterialTheme.shapes.large, fallbackAlpha = 0.28f) else Modifier)
+            .clickable(enabled = record.status == DownloadStatus.COMPLETED, onClick = onPlay)
+            .padding(horizontal = if (liquid) 8.dp else 16.dp, vertical = if (liquid) 6.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Thumbnail(record.video.copy(duration = if (record.kind == DownloadKind.AUDIO) 0 else record.video.duration), Modifier.width(thumbnailWidth))

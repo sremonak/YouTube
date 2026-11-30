@@ -1,5 +1,9 @@
 package com.vidora.app.ui.screens
 
+import com.vidora.app.ui.theme.LiquidIconButton as IconButton
+import com.vidora.app.ui.theme.LiquidFilterChip as FilterChip
+import com.vidora.app.ui.theme.LiquidTextField as TextField
+
 import androidx.compose.ui.res.stringResource
 import com.vidora.app.R
 import androidx.compose.foundation.clickable
@@ -29,12 +33,9 @@ import com.vidora.app.ui.icons.Close
 import com.vidora.app.ui.icons.History
 import com.vidora.app.ui.icons.NorthWest
 import com.vidora.app.ui.icons.Search
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -162,8 +163,8 @@ fun SearchScreen(nav: NavHostController, actions: VideoActions, initialQuery: St
             )
         }
         if (!privateMode) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End) {
-            androidx.compose.material3.TextButton(onClick = { showSaved = true }) { Text("Saved searches (${library.savedSearches.size})") }
-            if (!editing && submitted.isNotBlank()) androidx.compose.material3.TextButton(onClick = { saveSearch = true }) { Text("Save search") }
+            com.vidora.app.ui.theme.LiquidTextButton(onClick = { showSaved = true }) { Text("Saved searches (${library.savedSearches.size})") }
+            if (!editing && submitted.isNotBlank()) com.vidora.app.ui.theme.LiquidTextButton(onClick = { saveSearch = true }) { Text("Save search") }
         }
         if (!editing) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -174,7 +175,7 @@ fun SearchScreen(nav: NavHostController, actions: VideoActions, initialQuery: St
                 }
                 val count = (if (filter != SearchFilter.ALL) 1 else 0) + (if (durationF != com.vidora.app.data.DurationFilter.ANY) 1 else 0) +
                     (if (dateF != com.vidora.app.data.DateFilter.ANY) 1 else 0) + (if (hideLive) 1 else 0)
-                androidx.compose.material3.TextButton(onClick = { showFilters = true }) { Text(if (count > 0) "Filters ($count)" else "Filters") }
+                com.vidora.app.ui.theme.LiquidTextButton(onClick = { showFilters = true }) { Text(if (count > 0) "Filters ($count)" else "Filters") }
             }
         }
     }) {
@@ -182,7 +183,7 @@ fun SearchScreen(nav: NavHostController, actions: VideoActions, initialQuery: St
             val history = if (privateMode || !keepSearch) emptyList() else (if (text.isBlank()) library.searchHistory else library.searchHistory.filter { it.contains(text, true) }).take(6)
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = com.vidora.app.ui.theme.topChromePadding(), bottom = com.vidora.app.ui.theme.bottomChromePadding())) {
                 if (!privateMode && keepSearch && library.searchHistory.isNotEmpty()) item {
-                    androidx.compose.material3.TextButton(onClick = { confirmSearchClear = true }) { Text("Clear search history") }
+                    com.vidora.app.ui.theme.LiquidTextButton(onClick = { confirmSearchClear = true }) { Text("Clear search history") }
                 }
                 items(history.distinct(), key = { "h$it" }) { q ->
                     SuggestionRow(q, isHistory = true, onClick = { submit(q) }, onFill = { text = q }, onRemove = { Graph.library.removeSearch(q) })
@@ -218,7 +219,7 @@ fun SearchScreen(nav: NavHostController, actions: VideoActions, initialQuery: St
         LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 24.dp)) {
             if (library.savedSearches.isEmpty()) item { Text("No saved searches yet. Run a search, then choose Save search.", Modifier.padding(24.dp)) }
             items(library.savedSearches, key = { it.id }) { saved ->
-                androidx.compose.material3.ListItem(
+                com.vidora.app.ui.theme.LiquidListItem(
                     headlineContent = { Text(saved.label) },
                     supportingContent = { Text("${saved.query} · ${saved.resolvedSource.label} · ${saved.resolvedFilter.label} · ${saved.resolvedDuration.label} · ${saved.resolvedDate.label}${if (saved.hideLive) " · Hide live" else ""}") },
                     trailingContent = { IconButton(onClick = { if (!Graph.settingsState.value.incognito) Graph.library.removeSavedSearch(saved.id) }) { Icon(Icons.Rounded.Close, "Delete saved search") } },
@@ -234,8 +235,8 @@ fun SearchScreen(nav: NavHostController, actions: VideoActions, initialQuery: St
     if (confirmSearchClear) com.vidora.app.ui.theme.GlassAlertDialog(
         onDismissRequest = { confirmSearchClear = false }, title = { Text("Clear search history?") },
         text = { Text("Removes automatic search history on this device only. Saved searches, watch history and your YouTube account are not changed.") },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = { Graph.library.clearSearchHistory(); confirmSearchClear = false }) { Text("Clear") } },
-        dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmSearchClear = false }) { Text("Cancel") } })
+        confirmButton = { com.vidora.app.ui.theme.LiquidTextButton(onClick = { Graph.library.clearSearchHistory(); confirmSearchClear = false }) { Text("Clear") } },
+        dismissButton = { com.vidora.app.ui.theme.LiquidTextButton(onClick = { confirmSearchClear = false }) { Text("Cancel") } })
 
     if (showFilters) com.vidora.app.ui.theme.GlassBottomSheet(onDismissRequest = { showFilters = false }) {
         com.vidora.app.ui.theme.SheetHeading("Search filters", "Only affects these search results")
@@ -246,11 +247,11 @@ fun SearchScreen(nav: NavHostController, actions: VideoActions, initialQuery: St
                 RefineChip(dateF.label, dateF != com.vidora.app.data.DateFilter.ANY, com.vidora.app.data.DateFilter.entries.map { it.label }) { dateF = com.vidora.app.data.DateFilter.entries[it] }
                 FilterChip(selected = hideLive, onClick = { hideLive = !hideLive }, label = { Text("Hide live") })
             }
-            androidx.compose.material3.TextButton(onClick = {
+            com.vidora.app.ui.theme.LiquidTextButton(onClick = {
                 filter = SearchFilter.ALL; durationF = com.vidora.app.data.DurationFilter.ANY
                 dateF = com.vidora.app.data.DateFilter.ANY; hideLive = false; source = VideoSource.ALL
             }) { Text("Clear all filters") }
-            androidx.compose.material3.Button(onClick = { showFilters = false }, modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) { Text("Show results") }
+            com.vidora.app.ui.theme.LiquidButton(onClick = { showFilters = false }, modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) { Text("Show results") }
         }
     }
 

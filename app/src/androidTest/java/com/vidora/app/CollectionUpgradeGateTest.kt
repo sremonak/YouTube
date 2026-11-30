@@ -64,9 +64,9 @@ class CollectionUpgradeGateTest {
         Graph.discoveryOverride = null
         Graph.settings.update { originalSettings }
     }
-    private fun screen(content: @Composable (NavHostController) -> Unit) {
+    private fun screen(glass: Boolean = false, content: @Composable (NavHostController) -> Unit) {
         compose.setContent {
-            VidoraTheme(AppSettings(dynamicColor = false, glassUi = false)) {
+            VidoraTheme(AppSettings(dynamicColor = false, glassUi = glass)) {
                 val nav = rememberNavController()
                 NavHost(nav, startDestination = "fixture") {
                     composable("fixture") { content(nav) }
@@ -156,12 +156,15 @@ class CollectionUpgradeGateTest {
         Graph.downloads.upsert(record("fixture-failed", DownloadStatus.FAILED))
         screen { DownloadsScreen(it) }
         compose.onNodeWithText("Search downloads").performTextReplacement("fixture-active")
+        compose.onNodeWithText("Search downloads").performImeAction()
         compose.onNodeWithTag("download-details-fixture-active", useUnmergedTree = true).assertWidthIsAtLeast(140.dp)
         snapshot("upgrade-downloads")
+        compose.onNodeWithContentDescription("Download options").performClick()
         compose.onNodeWithText("Batch actions").performClick()
         compose.onNodeWithText("Cancel matching active").performClick()
         compose.onNodeWithText("Keep downloading").performClick()
         assertEquals(DownloadStatus.QUEUED, Graph.downloads.get("fixture-active")!!.status)
+        compose.onNodeWithContentDescription("Download options").performClick()
         compose.onNodeWithText("Batch actions").performClick()
         compose.onNodeWithText("Cancel matching active").performClick()
         compose.onNodeWithText("Cancel downloads").performClick()
@@ -171,8 +174,10 @@ class CollectionUpgradeGateTest {
         Downloads.cancel(context, "fixture-completed")
         assertEquals(DownloadStatus.COMPLETED, Graph.downloads.get("fixture-completed")!!.status)
         compose.onNodeWithText("Reset filters").performClick()
+        compose.onNodeWithContentDescription("Download options").performClick()
         compose.onNodeWithText("All statuses").performClick()
         compose.onNodeWithText("Completed").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.onNodeWithText("Audio · 720p · ${com.vidora.app.util.Format.bytes(1024)}").assertExists()
     }
 
@@ -419,15 +424,15 @@ class CollectionUpgradeGateTest {
         Graph.streamOverride = { url -> StreamDetails(if (url == firstSong.url) firstSong else secondSong, "Generated audio fixture", -1, -1,
             emptyList(), listOf(AudioOption(tone.toURI().toString(), 999, 128, "audio/wav", "wav", "pcm", null, tone.length())),
             null, null, emptyList(), emptyList(), emptyList(), null) }
-        screen { MusicScreen(it, actions) }
+        screen(glass = true) { MusicScreen(it, actions) }
         compose.waitUntil(5000) { compose.onAllNodesWithText(firstSong.title).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Search YouTube songs or artists").performTextReplacement("piano fixture music")
-        compose.onNodeWithText("Search YouTube songs or artists").performImeAction()
+        compose.onNodeWithTag("music-search").performTextReplacement("piano fixture music")
+        compose.onNodeWithTag("music-search").performImeAction()
         compose.waitUntil(5000) { requested.any { it.first == "piano fixture music" } }
         assertTrue(requested.all { it.second == SearchFilter.MUSIC })
         compose.waitUntil(5000) { compose.onAllNodesWithText(firstSong.title).fetchSemanticsNodes().isNotEmpty() }
         snapshot("personal-music")
-        compose.onNodeWithText("Play songs").performClick()
+        compose.onNodeWithContentDescription("Play songs").performClick()
         compose.waitUntil(10000) { Graph.player.state.value.error != null || (Graph.player.state.value.isPlaying && Graph.player.state.value.audio != null) }
         assertNull("Music playback error", Graph.player.state.value.error)
         instrumentation.runOnMainSync {
@@ -485,11 +490,12 @@ class CollectionUpgradeGateTest {
     }
 
     @Test fun statisticsMeasureActualPlaybackAndPrivatePlaybackDoesNotChangeTotals() {
-        runBlocking { Graph.settings.update { it.copy(saveHistory = true) } }
+        runBlocking { Graph.settings.update { it.copy(saveHistory = true) }; Graph.player.awaitSettings() }
         val file = File(context.cacheDir, "collection-long.mp4")
         val local = VideoItem("content://fixture/statistics", "Measured local playback", platform = "Device")
         instrumentation.runOnMainSync { Graph.player.playLocal(local, android.net.Uri.fromFile(file), false) }
         compose.waitUntil(10000) { Graph.player.state.value.isPlaying }
+        assertTrue("History must exist before testing that statistics cleanup preserves it", Graph.library.data.value.history.isNotEmpty())
         val start = android.os.SystemClock.elapsedRealtime()
         compose.waitUntil(5000) { android.os.SystemClock.elapsedRealtime() - start >= 2200 }
         instrumentation.runOnMainSync { Graph.player.togglePlay() }
@@ -501,14 +507,14 @@ class CollectionUpgradeGateTest {
         assertTrue("Period chip must remain one line on compact phones", periodBounds.height <= 48 * context.resources.displayMetrics.density + 1)
         compose.onNodeWithText("7 days").performScrollTo().performClick()
         snapshot("personal-listening-totals")
-        runBlocking { Graph.settings.update { it.copy(incognito = true) } }
+        runBlocking { Graph.settings.update { it.copy(incognito = true) }; Graph.player.awaitSettings() }
         compose.waitForIdle()
         instrumentation.runOnMainSync { Graph.player.togglePlay() }
         val privateStart = android.os.SystemClock.elapsedRealtime()
         compose.waitUntil(5000) { android.os.SystemClock.elapsedRealtime() - privateStart >= 1200 }
         instrumentation.runOnMainSync { Graph.player.togglePlay() }
         assertEquals(recorded, Graph.library.data.value.listeningDays.sumOf { it.videoMs + it.audioMs })
-        runBlocking { Graph.settings.update { it.copy(incognito = false) } }
+        runBlocking { Graph.settings.update { it.copy(incognito = false) }; Graph.player.awaitSettings() }
         compose.onNodeWithText("Clear playback statistics").performScrollTo().performClick()
         compose.onNodeWithText("Cancel").performClick()
         assertFalse(Graph.library.data.value.listeningDays.isEmpty())

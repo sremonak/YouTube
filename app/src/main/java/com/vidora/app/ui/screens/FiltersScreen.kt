@@ -1,5 +1,12 @@
 package com.vidora.app.ui.screens
 
+import com.vidora.app.ui.theme.LiquidSwitch as Switch
+
+import com.vidora.app.ui.theme.LiquidIconButton as IconButton
+import com.vidora.app.ui.theme.LiquidOutlinedTextField as OutlinedTextField
+import com.vidora.app.ui.theme.LiquidListItem as ListItem
+import com.vidora.app.ui.theme.LiquidTopAppBar as TopAppBar
+
 import androidx.compose.ui.res.stringResource
 import com.vidora.app.R
 import androidx.compose.foundation.layout.Column
@@ -18,13 +25,8 @@ import com.vidora.app.ui.icons.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState

@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
@@ -56,7 +57,7 @@ fun rememberGlassState(): GlassState {
     return remember(layer) { GlassState(layer) }
 }
 
-data class GlassPrefs(val enabled: Boolean, val state: GlassState?)
+data class GlassPrefs(val enabled: Boolean, val state: GlassState?, val blurEnabled: Boolean = true)
 
 val LocalGlass = staticCompositionLocalOf { GlassPrefs(false, null) }
 
@@ -91,8 +92,9 @@ fun Modifier.glass(
     val base = tint ?: MaterialTheme.colorScheme.surface
     val dark = base.luminance() < 0.5f
     val state = prefs.state
-    val canBlur = prefs.enabled && state != null && glassBlurSupported
-    val blurLayer = rememberGraphicsLayer()
+    val canBlur = prefs.enabled && prefs.blurEnabled && state != null && glassBlurSupported
+    // Scrolling cards use a cheap static optical finish, not one GPU layer per control.
+    val blurLayer = if (canBlur) rememberGraphicsLayer() else null
     val pos = remember { FloatArray(2) }
     val blurPx = with(LocalDensity.current) { blur.toPx() }
     val fillAlpha = when {
@@ -102,28 +104,31 @@ fun Modifier.glass(
         canBlur -> (if (dark) 0.78f else 0.82f) * strength + (1 - strength) * 0.3f
         else -> fallbackAlpha
     }
-    val highlight = if (dark) Color.White.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.55f)
-    val edgeTop = if (dark) Color.White.copy(alpha = 0.20f) else Color.White.copy(alpha = 0.9f)
-    val edgeBottom = if (dark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.06f)
+    val highlight = Color.White.copy(alpha = if (dark) 0.11f else 0.20f)
+    val edgeTop = Color.White.copy(alpha = if (dark) 0.40f else 0.82f)
+    val edgeBottom = if (dark) Color(0xFFB5A4E0).copy(alpha = 0.12f) else Color(0xFF426578).copy(alpha = 0.16f)
 
     this
-        .onGloballyPositioned { val p = it.positionInRoot(); pos[0] = p.x; pos[1] = p.y }
+        .then(if (canBlur) Modifier.onGloballyPositioned { val p = it.positionInRoot(); pos[0] = p.x; pos[1] = p.y } else Modifier)
         .clip(shape)
         .drawWithContent {
             if (canBlur) {
                 @Suppress("UNUSED_VARIABLE") val tick = state!!.generation // re-blur when the content changes
-                blurLayer.renderEffect = BlurEffect(blurPx, blurPx, TileMode.Clamp)
+                blurLayer!!.renderEffect = BlurEffect(blurPx, blurPx, TileMode.Clamp)
                 blurLayer.record {
                     translate(state.sourceOffset.x - pos[0], state.sourceOffset.y - pos[1]) { drawLayer(state.layer) }
                 }
                 drawLayer(blurLayer)
             }
             drawRect(base.copy(alpha = fillAlpha))
-            if (prefs.enabled) drawRect(Brush.verticalGradient(listOf(highlight, Color.Transparent), endY = size.height * 0.6f))
+            if (prefs.enabled) {
+                drawRect(Brush.linearGradient(listOf(highlight, Color.Transparent, highlight.copy(alpha = highlight.alpha * 0.35f)), end = Offset(size.width, size.height)))
+                drawRect(Brush.verticalGradient(listOf(Color.Transparent, (if (dark) Color.White else Color(0xFF8DAACB)).copy(alpha = 0.035f))))
+            }
             drawContent()
         }
         .then(
-            if (border && prefs.enabled) Modifier.border(0.7.dp, Brush.verticalGradient(listOf(edgeTop, edgeBottom)), shape)
+            if (border && prefs.enabled) Modifier.border(1.dp, Brush.linearGradient(listOf(edgeTop, edgeTop.copy(alpha = 0.08f), edgeBottom)), shape)
             else Modifier
         )
 }
@@ -147,3 +152,22 @@ val LocalBottomChrome = staticCompositionLocalOf { 0.dp }
 /** Bottom list padding so the last items can scroll clear of the glass bars. */
 @Composable
 fun bottomChromePadding(extra: Dp = 24.dp): Dp = LocalBottomChrome.current + extra
+
+/** Static ambient light makes the frosted surfaces legible without animation or network assets.
+ * Not applied to video, artwork, login WebViews or the high-contrast prompter reading canvas. */
+fun Modifier.liquidBackdrop(): Modifier = composed {
+    val enabled = LocalGlass.current.enabled
+    val scheme = MaterialTheme.colorScheme
+    val scene = remember(scheme.background) { LiquidOptics.scene(scheme.background) }
+    this.drawWithCache {
+        val extent = maxOf(size.width, size.height).coerceAtLeast(1f)
+        val lights = scene.lights.map { light ->
+            Brush.radialGradient(listOf(light.color, Color.Transparent),
+                center = Offset(size.width * light.x, size.height * light.y), radius = extent * light.radius)
+        }
+        onDrawBehind {
+            drawRect(if (enabled) scene.base else scheme.background)
+            if (enabled) lights.forEach { drawRect(it) }
+        }
+    }
+}

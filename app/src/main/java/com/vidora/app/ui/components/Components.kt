@@ -1,5 +1,10 @@
 package com.vidora.app.ui.components
 
+import com.vidora.app.ui.theme.glass
+import com.vidora.app.ui.theme.liquidCardDepth
+import com.vidora.app.ui.theme.LiquidIconButton as IconButton
+import com.vidora.app.ui.theme.LiquidDropdownMenu as DropdownMenu
+
 import androidx.compose.foundation.border
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.composed
@@ -50,11 +55,9 @@ import com.vidora.app.ui.icons.Download
 import com.vidora.app.ui.icons.MoreVert
 import com.vidora.app.ui.icons.Verified
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -169,7 +172,10 @@ fun VideoCard(original: VideoItem, actions: VideoActions, modifier: Modifier = M
         )
         return
     }
-    val clickModifier = modifier.dpadFocusRing().then(if (original.isShort) Modifier else Modifier.touchPrefetch(original))
+    val liquid = com.vidora.app.ui.theme.LocalGlass.current.enabled
+    val cardModifier = if (liquid) modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+        .liquidCardDepth(RoundedCornerShape(18.dp)).glass(RoundedCornerShape(18.dp), fallbackAlpha = 0.28f) else modifier
+    val clickModifier = cardModifier.dpadFocusRing().then(if (original.isShort) Modifier else Modifier.touchPrefetch(original))
         .combinedClickable(onClickLabel = "Play ${item.title}", onLongClickLabel = "Video actions", onClick = { actions.open(original) }, onLongClick = { menu = true })
 
     val config = androidx.compose.ui.platform.LocalConfiguration.current
@@ -187,8 +193,8 @@ fun VideoCard(original: VideoItem, actions: VideoActions, modifier: Modifier = M
         }
     } else {
         // Phones: edge-to-edge thumbnails like the YouTube app; tablets keep rounded grid cards.
-        val edge = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
-        Column(clickModifier.padding(horizontal = if (edge) 0.dp else 12.dp, vertical = if (edge) 6.dp else 8.dp)) {
+        val edge = !liquid && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
+        Column(clickModifier.padding(horizontal = if (edge) 0.dp else if (liquid) 8.dp else 12.dp, vertical = if (edge || liquid) 6.dp else 8.dp)) {
             Thumbnail(item, Modifier.fillMaxWidth(), progress, cornerOverride = if (edge) 0 else null)
             Row(Modifier.padding(start = if (edge) 12.dp else 0.dp, end = if (edge) 4.dp else 0.dp, top = 10.dp, bottom = if (edge) 10.dp else 0.dp), verticalAlignment = Alignment.Top) {
                 if (LocalDesign.current.showAvatars && item.uploaderAvatar != null) {
@@ -249,7 +255,7 @@ private fun MoreButton(item: VideoItem, actions: VideoActions, expanded: Boolean
     if (explanation) com.vidora.app.ui.theme.GlassAlertDialog(
         onDismissRequest = { explanation = false }, title = { Text("Why this video?") },
         text = { Text(com.vidora.app.data.HomeRanking.why(Graph.region.state.value.code, homeSettings, item)) },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = { explanation = false }) { Text("Close") } },
+        confirmButton = { com.vidora.app.ui.theme.LiquidTextButton(onClick = { explanation = false }) { Text("Close") } },
     )
     val scope = rememberCoroutineScope()
     if (playlistSheet) AddToPlaylistSheet(item) { playlistSheet = false }
@@ -390,7 +396,7 @@ fun EntryGrid(
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column {
                     EmptyState("No results match your filters", "Try a different length, date or turn off some content filters.")
-                    if (!paged.endReached) androidx.compose.material3.TextButton(onClick = { paged.loadMore() }) { Text("Check more results") }
+                    if (!paged.endReached) com.vidora.app.ui.theme.LiquidTextButton(onClick = { paged.loadMore() }) { Text("Check more results") }
                 }
             }
         }

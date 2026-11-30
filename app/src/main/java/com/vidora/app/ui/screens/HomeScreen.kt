@@ -1,5 +1,10 @@
 package com.vidora.app.ui.screens
 
+import com.vidora.app.ui.theme.glass
+
+import com.vidora.app.ui.theme.LiquidIconButton as IconButton
+import com.vidora.app.ui.theme.LiquidTopAppBar as TopAppBar
+
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +29,6 @@ import androidx.compose.ui.unit.sp
 import com.vidora.app.ui.icons.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
@@ -36,7 +40,6 @@ import kotlinx.coroutines.delay
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -221,7 +224,7 @@ private suspend fun loadSection(section: HomeSection, country: String): PageResu
 private fun ContinueWatchingRow(entries: List<com.vidora.app.data.HistoryEntry>, actions: VideoActions, onHide: () -> Unit) {
     Column(Modifier.padding(bottom = 8.dp)) {
         com.vidora.app.ui.components.SectionHeader("Continue watching") {
-            androidx.compose.material3.TextButton(onClick = onHide) { Text("Hide") }
+            com.vidora.app.ui.theme.LiquidTextButton(onClick = onHide) { Text("Hide") }
         }
         LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(entries, key = { it.video.url }) { h ->
@@ -259,10 +262,14 @@ fun BrandLogo(name: String) {
 /** YouTube's flat category chip: inverted colours when selected, 8 dp corners, no outline. */
 @Composable
 fun YtChip(selected: Boolean, onClick: () -> Unit, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    val liquid = com.vidora.app.ui.theme.LocalGlass.current.enabled
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(if (liquid) 50 else 8)
     androidx.compose.material3.Surface(
+        modifier = if (liquid) Modifier.glass(shape, tint = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.surface, fallbackAlpha = 0.94f) else Modifier,
         onClick = onClick,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+        shape = if (liquid) shape else androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
         color = when {
+            liquid -> androidx.compose.ui.graphics.Color.Transparent
             selected -> MaterialTheme.colorScheme.onSurface
             com.vidora.app.ui.theme.LocalGlass.current.enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
             else -> MaterialTheme.colorScheme.surfaceContainerHigh

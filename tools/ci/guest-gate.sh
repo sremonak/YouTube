@@ -2,13 +2,13 @@
 # The exit status of the actual fixture tests must gate APK publication.
 set -uo pipefail
 mkdir -p app/build/reports
-classes=com.vidora.app.GuestReleaseGateTest,com.vidora.app.PlaybackServiceGateTest,com.vidora.app.CollectionUpgradeGateTest,com.vidora.app.ListeningHubGateTest,com.vidora.app.UiVisualContractTest
-if [ "${1:-}" = android11 ]; then classes=com.vidora.app.GuestReleaseGateTest,com.vidora.app.PlaybackServiceGateTest,com.vidora.app.CollectionUpgradeGateTest,com.vidora.app.ListeningHubGateTest; fi
+classes=com.vidora.app.GuestReleaseGateTest,com.vidora.app.PlaybackServiceGateTest,com.vidora.app.CollectionUpgradeGateTest,com.vidora.app.ListeningHubGateTest,com.vidora.app.FreeToolsGateTest,com.vidora.app.LiquidGlassGateTest,com.vidora.app.UiVisualContractTest
+if [ "${1:-}" = android11 ]; then classes=com.vidora.app.GuestReleaseGateTest,com.vidora.app.PlaybackServiceGateTest,com.vidora.app.CollectionUpgradeGateTest,com.vidora.app.ListeningHubGateTest,com.vidora.app.FreeToolsGateTest,com.vidora.app.LiquidGlassGateTest; fi
 ./gradlew connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.class="$classes" \
   --no-daemon 2>&1 | tee app/build/reports/gate-gradle.log
 result=${PIPESTATUS[0]}
-if [ "${1:-}" != android11 ]; then
+if [ "${1:-}" != android11 ] || [ "$result" != 0 ]; then
   mkdir -p app/build/reports/ui-snapshots
   adb pull /sdcard/Download/vidora-ui-snapshots/. app/build/reports/ui-snapshots/ || result=1
 fi
