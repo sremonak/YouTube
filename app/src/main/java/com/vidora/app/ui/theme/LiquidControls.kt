@@ -43,7 +43,7 @@ fun LiquidButton(
 fun LiquidTextButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
     val active = LocalGlass.current.enabled
     androidx.compose.material3.TextButton(onClick,
-        modifier = if (active) modifier.heightIn(min = VidoraSpace.touch).padding(2.dp).glass(CircleShape, fallbackAlpha = if (enabled) 0.70f else 0.35f) else modifier,
+        modifier = if (active) modifier.padding(horizontal = 2.dp).heightIn(min = VidoraSpace.touch).glass(CircleShape, fallbackAlpha = if (enabled) 0.70f else 0.35f) else modifier,
         enabled = enabled, content = content)
 }
 
@@ -57,7 +57,7 @@ fun LiquidOutlinedButton(onClick: () -> Unit, modifier: Modifier = Modifier, ena
 @Composable
 fun LiquidIconButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable () -> Unit) {
     androidx.compose.material3.IconButton(onClick,
-        modifier = if (LocalGlass.current.enabled) modifier.padding(2.dp).glass(CircleShape, fallbackAlpha = if (enabled) 0.76f else 0.35f) else modifier,
+        modifier = if (LocalGlass.current.enabled) modifier.sizeIn(minWidth = VidoraSpace.touch, minHeight = VidoraSpace.touch).glass(CircleShape, fallbackAlpha = if (enabled) 0.76f else 0.35f) else modifier,
         enabled = enabled, content = content)
 }
 
