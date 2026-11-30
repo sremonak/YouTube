@@ -12,6 +12,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -129,6 +130,10 @@ fun VidoraTheme(settings: AppSettings, content: @Composable () -> Unit) {
             surfaceContainer = Color(0xFF0C0C0C),
         )
     }
+    val reducedMotion = !android.animation.ValueAnimator.areAnimatorsEnabled()
+    val lowRam = remember(context) {
+        (context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as? android.app.ActivityManager)?.isLowRamDevice == true
+    }
     val r = settings.cornerRadius
     val shapes = Shapes(
         extraSmall = RoundedCornerShape((r / 3).dp),
@@ -140,7 +145,8 @@ fun VidoraTheme(settings: AppSettings, content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalDesign provides DesignPrefs(r, settings.showChannelAvatars, settings.feedLayout.name == "LIST")
     ) {
-        CompositionLocalProvider(LocalReducedMotion provides !android.animation.ValueAnimator.areAnimatorsEnabled()) {
+        CompositionLocalProvider(LocalReducedMotion provides reducedMotion,
+            LocalGlass provides GlassPrefs(settings.glassUi, null, blurEnabled = !lowRam && !reducedMotion)) {
         MaterialTheme(colorScheme = scheme, typography = AppTypography, shapes = shapes) {
             // Text outside a Surface/Scaffold falls back to LocalContentColor (black by default),
             // which made the title/description under the video invisible in dark mode.

@@ -1,5 +1,11 @@
 package com.vidora.app.ui.screens
 
+import com.vidora.app.ui.theme.LiquidButton as Button
+import com.vidora.app.ui.theme.LiquidTextButton as TextButton
+import com.vidora.app.ui.theme.LiquidIconButton as IconButton
+import com.vidora.app.ui.theme.LiquidOutlinedTextField as OutlinedTextField
+import com.vidora.app.ui.theme.LiquidTopAppBar as TopAppBar
+
 import com.vidora.app.ui.theme.GlassAlertDialog
 import androidx.compose.ui.res.stringResource
 import com.vidora.app.R
@@ -36,18 +42,13 @@ import com.vidora.app.ui.icons.Lock
 import com.vidora.app.ui.icons.Shield
 import com.vidora.app.ui.icons.VerifiedUser
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key

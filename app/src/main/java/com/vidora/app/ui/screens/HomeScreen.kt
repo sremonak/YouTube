@@ -1,5 +1,8 @@
 package com.vidora.app.ui.screens
 
+import com.vidora.app.ui.theme.LiquidIconButton as IconButton
+import com.vidora.app.ui.theme.LiquidTopAppBar as TopAppBar
+
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +27,6 @@ import androidx.compose.ui.unit.sp
 import com.vidora.app.ui.icons.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
@@ -36,7 +38,6 @@ import kotlinx.coroutines.delay
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable

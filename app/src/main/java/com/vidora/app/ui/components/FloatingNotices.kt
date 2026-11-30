@@ -1,5 +1,8 @@
 package com.vidora.app.ui.components
 
+import com.vidora.app.ui.theme.LiquidButton as Button
+import com.vidora.app.ui.theme.LiquidTextButton as TextButton
+
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -35,14 +38,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState

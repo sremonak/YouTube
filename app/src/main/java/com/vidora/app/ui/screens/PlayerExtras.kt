@@ -1,5 +1,12 @@
 package com.vidora.app.ui.screens
 
+import com.vidora.app.ui.theme.LiquidSwitch as Switch
+import com.vidora.app.ui.theme.LiquidSlider as Slider
+
+import com.vidora.app.ui.theme.LiquidTextButton as TextButton
+import com.vidora.app.ui.theme.LiquidFilterChip as FilterChip
+import com.vidora.app.ui.theme.LiquidListItem as ListItem
+
 import com.vidora.app.ui.theme.GlassBottomSheet
 import androidx.compose.ui.res.stringResource
 import com.vidora.app.R
@@ -51,17 +58,12 @@ import com.vidora.app.ui.icons.ThumbUp
 import com.vidora.app.ui.icons.Verified
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable

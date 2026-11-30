@@ -92,7 +92,7 @@ fun GlassPage(
     SubcomposeLayout(modifier.fillMaxSize()) { constraints ->
         val loose = constraints.copy(minWidth = constraints.maxWidth, minHeight = 0)
         val headerPlaceables = subcompose("header") {
-            CompositionLocalProvider(LocalGlass provides GlassPrefs(true, state)) {
+            CompositionLocalProvider(LocalGlass provides prefs.copy(state = state)) {
                 Column(
                     Modifier.fillMaxWidth()
                         .glass(RectangleShape, tint = bg, border = false, strength = 1f)
@@ -100,16 +100,16 @@ fun GlassPage(
                             drawLine(hairline, Offset(0f, size.height), Offset(size.width, size.height), 1f)
                         }
                 ) {
-                    CompositionLocalProvider(LocalGlass provides GlassPrefs(true, null)) { header() }
+                    CompositionLocalProvider(LocalGlass provides prefs.copy(state = null)) { header() }
                 }
             }
         }.map { it.measure(loose) }
         val headerHeight = headerPlaceables.maxOfOrNull { it.height } ?: 0
         val topDp = with(density) { headerHeight.toDp() }
         val contentPlaceables = subcompose("content") {
-            Box(Modifier.fillMaxSize().glassSource(state, true).background(bg)) {
+            Box(Modifier.fillMaxSize().glassSource(state, prefs.blurEnabled).liquidBackdrop()) {
                 CompositionLocalProvider(
-                    LocalGlass provides GlassPrefs(true, null),
+                    LocalGlass provides prefs.copy(state = null),
                     LocalTopChrome provides topDp,
                 ) { content() }
             }
@@ -156,7 +156,7 @@ fun GlassRefreshBox(
  */
 @Composable
 fun GlassWindowBlur(radius: Dp = 28.dp) {
-    if (!LocalGlass.current.enabled || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+    if (!LocalGlass.current.enabled || !LocalGlass.current.blurEnabled || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
     val view = LocalView.current
     val px = with(LocalDensity.current) { radius.roundToPx() }
     DisposableEffect(view) {
@@ -183,7 +183,7 @@ private fun findDialogWindow(view: View): android.view.Window? {
 /** Translucent sheet/dialog fill used with [GlassWindowBlur]. */
 @Composable
 fun glassContainerColor(solid: Color = MaterialTheme.colorScheme.surfaceContainerLow): Color =
-    if (LocalGlass.current.enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) solid.copy(alpha = 0.80f) else solid
+    if (LocalGlass.current.enabled) solid.copy(alpha = if (LocalGlass.current.blurEnabled && glassBlurSupported) 0.94f else 0.99f) else solid
 
 @Composable
 internal fun glassEdge(): Brush {
@@ -208,10 +208,10 @@ fun GlassBottomSheet(
     val shape = RoundedCornerShape(topStart = VidoraSpace.sheetCorner, topEnd = VidoraSpace.sheetCorner)
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
-        modifier = if (glass) modifier.border(0.7.dp, glassEdge(), shape) else modifier,
+        modifier = if (glass) modifier.glass(shape, tint = containerColor ?: MaterialTheme.colorScheme.surfaceContainerLow, fallbackAlpha = 0.96f) else modifier,
         sheetState = sheetState,
         shape = shape,
-        containerColor = containerColor ?: glassContainerColor(),
+        containerColor = if (glass) Color.Transparent else containerColor ?: glassContainerColor(),
         tonalElevation = if (glass) 0.dp else androidx.compose.material3.BottomSheetDefaults.Elevation,
         scrimColor = if (glass) Color.Black.copy(alpha = 0.22f) else androidx.compose.material3.BottomSheetDefaults.ScrimColor,
     ) {
@@ -236,13 +236,13 @@ fun GlassAlertDialog(
     AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = { GlassWindowBlur(); confirmButton() },
-        modifier = if (glass) modifier.border(0.7.dp, glassEdge(), shape) else modifier,
+        modifier = if (glass) modifier.glass(shape, tint = MaterialTheme.colorScheme.surfaceContainerHigh, fallbackAlpha = 0.97f) else modifier,
         dismissButton = dismissButton,
         icon = icon,
         title = title,
         text = text,
         shape = shape,
-        containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+        containerColor = if (glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = if (glass) 0.dp else androidx.compose.material3.AlertDialogDefaults.TonalElevation,
     )
 }

@@ -1,5 +1,9 @@
 package com.vidora.app.ui.components
 
+import com.vidora.app.ui.theme.LiquidSwitch as Switch
+
+import com.vidora.app.ui.theme.LiquidTextButton as TextButton
+
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import androidx.compose.foundation.layout.*

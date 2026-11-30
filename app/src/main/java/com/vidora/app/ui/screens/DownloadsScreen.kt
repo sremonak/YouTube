@@ -1,5 +1,12 @@
 package com.vidora.app.ui.screens
 
+import com.vidora.app.ui.theme.LiquidTextButton as TextButton
+import com.vidora.app.ui.theme.LiquidIconButton as IconButton
+import com.vidora.app.ui.theme.LiquidFilterChip as FilterChip
+import com.vidora.app.ui.theme.LiquidOutlinedTextField as OutlinedTextField
+import com.vidora.app.ui.theme.LiquidDropdownMenu as DropdownMenu
+import com.vidora.app.ui.theme.LiquidTopAppBar as TopAppBar
+
 import com.vidora.app.ui.theme.GlassAlertDialog
 import androidx.compose.ui.res.stringResource
 import com.vidora.app.R
@@ -39,17 +46,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -75,7 +77,6 @@ import com.vidora.app.download.DownloadDashboard
 import com.vidora.app.download.DownloadView
 import com.vidora.app.download.DownloadOrder
 import com.vidora.app.ui.components.ChoiceMenu
-import androidx.compose.material3.OutlinedTextField
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vidora.app.download.DownloadKind
 import com.vidora.app.download.DownloadRecord

@@ -1,5 +1,11 @@
 package com.vidora.app.ui.screens
 
+import com.vidora.app.ui.theme.LiquidSlider as Slider
+
+import com.vidora.app.ui.theme.LiquidButton as Button
+import com.vidora.app.ui.theme.LiquidTextButton as TextButton
+import com.vidora.app.ui.theme.LiquidOutlinedCard as OutlinedCard
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.scrollBy
@@ -43,7 +49,9 @@ fun TeleprompterScreen(nav: NavHostController) {
     var status by remember { mutableStateOf("") }
     var deleting by remember { mutableStateOf<PrompterScript?>(null) }
     if (reading) {
-        PrompterReader(text, title.ifBlank { "Teleprompter" }) { reading = false }
+        CompositionLocalProvider(com.vidora.app.ui.theme.LocalGlass provides com.vidora.app.ui.theme.GlassPrefs(false, null)) {
+            PrompterReader(text, title.ifBlank { "Teleprompter" }) { reading = false }
+        }
         return
     }
     ToolPage("Teleprompter", nav, "Write or load a saved script, then read it with adjustable speed, text size and mirrored text. This is a reading tool, not a camera recorder. Scrolling pauses when the app goes into the background. Scripts stay on this device and are included in your library snapshots. Saving is disabled in incognito.") {

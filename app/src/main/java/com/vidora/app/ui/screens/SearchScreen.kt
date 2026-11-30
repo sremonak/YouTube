@@ -1,5 +1,9 @@
 package com.vidora.app.ui.screens
 
+import com.vidora.app.ui.theme.LiquidIconButton as IconButton
+import com.vidora.app.ui.theme.LiquidFilterChip as FilterChip
+import com.vidora.app.ui.theme.LiquidTextField as TextField
+
 import androidx.compose.ui.res.stringResource
 import com.vidora.app.R
 import androidx.compose.foundation.clickable
@@ -29,12 +33,9 @@ import com.vidora.app.ui.icons.Close
 import com.vidora.app.ui.icons.History
 import com.vidora.app.ui.icons.NorthWest
 import com.vidora.app.ui.icons.Search
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect

@@ -1,5 +1,8 @@
 package com.vidora.app.ui.screens
 
+import com.vidora.app.ui.theme.LiquidButton as Button
+import com.vidora.app.ui.theme.LiquidIconButton as IconButton
+
 import androidx.compose.ui.res.stringResource
 import com.vidora.app.R
 import androidx.compose.foundation.background
@@ -20,11 +23,9 @@ import com.vidora.app.ui.icons.Download
 import com.vidora.app.ui.icons.PlayArrow
 import com.vidora.app.ui.icons.ArrowBack
 import com.vidora.app.ui.icons.Verified
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Tab

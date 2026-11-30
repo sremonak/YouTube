@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
@@ -56,7 +57,7 @@ fun rememberGlassState(): GlassState {
     return remember(layer) { GlassState(layer) }
 }
 
-data class GlassPrefs(val enabled: Boolean, val state: GlassState?)
+data class GlassPrefs(val enabled: Boolean, val state: GlassState?, val blurEnabled: Boolean = true)
 
 val LocalGlass = staticCompositionLocalOf { GlassPrefs(false, null) }
 
@@ -91,8 +92,9 @@ fun Modifier.glass(
     val base = tint ?: MaterialTheme.colorScheme.surface
     val dark = base.luminance() < 0.5f
     val state = prefs.state
-    val canBlur = prefs.enabled && state != null && glassBlurSupported
-    val blurLayer = rememberGraphicsLayer()
+    val canBlur = prefs.enabled && prefs.blurEnabled && state != null && glassBlurSupported
+    // Scrolling cards use a cheap static optical finish, not one GPU layer per control.
+    val blurLayer = if (canBlur) rememberGraphicsLayer() else null
     val pos = remember { FloatArray(2) }
     val blurPx = with(LocalDensity.current) { blur.toPx() }
     val fillAlpha = when {
@@ -107,19 +109,22 @@ fun Modifier.glass(
     val edgeBottom = if (dark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.06f)
 
     this
-        .onGloballyPositioned { val p = it.positionInRoot(); pos[0] = p.x; pos[1] = p.y }
+        .then(if (canBlur) Modifier.onGloballyPositioned { val p = it.positionInRoot(); pos[0] = p.x; pos[1] = p.y } else Modifier)
         .clip(shape)
         .drawWithContent {
             if (canBlur) {
                 @Suppress("UNUSED_VARIABLE") val tick = state!!.generation // re-blur when the content changes
-                blurLayer.renderEffect = BlurEffect(blurPx, blurPx, TileMode.Clamp)
+                blurLayer!!.renderEffect = BlurEffect(blurPx, blurPx, TileMode.Clamp)
                 blurLayer.record {
                     translate(state.sourceOffset.x - pos[0], state.sourceOffset.y - pos[1]) { drawLayer(state.layer) }
                 }
                 drawLayer(blurLayer)
             }
             drawRect(base.copy(alpha = fillAlpha))
-            if (prefs.enabled) drawRect(Brush.verticalGradient(listOf(highlight, Color.Transparent), endY = size.height * 0.6f))
+            if (prefs.enabled) {
+                drawRect(Brush.linearGradient(listOf(highlight, Color.Transparent, highlight.copy(alpha = highlight.alpha * 0.35f)), end = Offset(size.width, size.height)))
+                drawRect(Brush.verticalGradient(listOf(Color.Transparent, (if (dark) Color.White else Color(0xFF8DAACB)).copy(alpha = 0.035f))))
+            }
             drawContent()
         }
         .then(
@@ -147,3 +152,21 @@ val LocalBottomChrome = staticCompositionLocalOf { 0.dp }
 /** Bottom list padding so the last items can scroll clear of the glass bars. */
 @Composable
 fun bottomChromePadding(extra: Dp = 24.dp): Dp = LocalBottomChrome.current + extra
+
+/** Static ambient light makes the frosted surfaces legible without animation or network assets.
+ * Not applied to video, artwork, login WebViews or the high-contrast prompter reading canvas. */
+fun Modifier.liquidBackdrop(): Modifier = composed {
+    val enabled = LocalGlass.current.enabled
+    val scheme = MaterialTheme.colorScheme
+    val dark = scheme.background.luminance() < 0.5f
+    this.drawWithCache {
+        val cool = Brush.radialGradient(listOf(scheme.tertiary.copy(alpha = if (dark) 0.12f else 0.085f), Color.Transparent),
+            center = Offset(size.width * 0.1f, size.height * 0.2f), radius = maxOf(size.width, size.height) * 0.8f)
+        val warm = Brush.radialGradient(listOf(scheme.primary.copy(alpha = if (dark) 0.07f else 0.045f), Color.Transparent),
+            center = Offset(size.width * 0.95f, size.height * 0.8f), radius = maxOf(size.width, size.height) * 0.65f)
+        onDrawBehind {
+            drawRect(scheme.background)
+            if (enabled) { drawRect(cool); drawRect(warm) }
+        }
+    }
+}

@@ -1,5 +1,9 @@
 package com.vidora.app.ui.components
 
+import com.vidora.app.ui.theme.glass
+import com.vidora.app.ui.theme.LiquidIconButton as IconButton
+import com.vidora.app.ui.theme.LiquidDropdownMenu as DropdownMenu
+
 import androidx.compose.foundation.border
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.composed
@@ -50,11 +54,9 @@ import com.vidora.app.ui.icons.Download
 import com.vidora.app.ui.icons.MoreVert
 import com.vidora.app.ui.icons.Verified
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -169,7 +171,10 @@ fun VideoCard(original: VideoItem, actions: VideoActions, modifier: Modifier = M
         )
         return
     }
-    val clickModifier = modifier.dpadFocusRing().then(if (original.isShort) Modifier else Modifier.touchPrefetch(original))
+    val liquid = com.vidora.app.ui.theme.LocalGlass.current.enabled
+    val cardModifier = if (liquid) modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+        .glass(RoundedCornerShape(24.dp), fallbackAlpha = 0.88f) else modifier
+    val clickModifier = cardModifier.dpadFocusRing().then(if (original.isShort) Modifier else Modifier.touchPrefetch(original))
         .combinedClickable(onClickLabel = "Play ${item.title}", onLongClickLabel = "Video actions", onClick = { actions.open(original) }, onLongClick = { menu = true })
 
     val config = androidx.compose.ui.platform.LocalConfiguration.current
@@ -187,7 +192,7 @@ fun VideoCard(original: VideoItem, actions: VideoActions, modifier: Modifier = M
         }
     } else {
         // Phones: edge-to-edge thumbnails like the YouTube app; tablets keep rounded grid cards.
-        val edge = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
+        val edge = !liquid && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
         Column(clickModifier.padding(horizontal = if (edge) 0.dp else 12.dp, vertical = if (edge) 6.dp else 8.dp)) {
             Thumbnail(item, Modifier.fillMaxWidth(), progress, cornerOverride = if (edge) 0 else null)
             Row(Modifier.padding(start = if (edge) 12.dp else 0.dp, end = if (edge) 4.dp else 0.dp, top = 10.dp, bottom = if (edge) 10.dp else 0.dp), verticalAlignment = Alignment.Top) {

@@ -1,5 +1,10 @@
 package com.vidora.app.ui.screens
 
+import com.vidora.app.ui.theme.LiquidSlider as Slider
+
+import com.vidora.app.ui.theme.LiquidOutlinedButton as OutlinedButton
+import com.vidora.app.ui.theme.LiquidIconButton as IconButton
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,10 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect

@@ -1,6 +1,7 @@
 package com.vidora.app.ui
 
 import com.vidora.app.ui.theme.glass
+import com.vidora.app.ui.theme.liquidBackdrop
 import com.vidora.app.ui.theme.glassSource
 import androidx.compose.ui.layout.onSizeChanged
 import com.vidora.app.R
@@ -216,7 +217,8 @@ fun AppRoot(activity: MainActivity, settings: AppSettings) {
     val lowRam = androidx.compose.runtime.remember {
         (activity.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager).isLowRamDevice
     }
-    val glassOn = settings.glassUi && !lowRam && !com.vidora.app.ui.theme.LocalReducedMotion.current
+    val glassOn = settings.glassUi
+    val blurOn = glassOn && !lowRam && !com.vidora.app.ui.theme.LocalReducedMotion.current
     androidx.compose.runtime.SideEffect { com.vidora.app.ui.icons.IconStyle.ios = settings.iosIcons }
     val density = androidx.compose.ui.platform.LocalDensity.current
     var chromePx by remember { mutableStateOf(0) }
@@ -229,13 +231,13 @@ fun AppRoot(activity: MainActivity, settings: AppSettings) {
     val padContent = !glassOn || route == Routes.SHORTS
 
     androidx.compose.runtime.CompositionLocalProvider(
-        com.vidora.app.ui.theme.LocalGlass provides com.vidora.app.ui.theme.GlassPrefs(glassOn, glassState),
+        com.vidora.app.ui.theme.LocalGlass provides com.vidora.app.ui.theme.GlassPrefs(glassOn, glassState, blurOn),
         com.vidora.app.ui.theme.LocalBottomChrome provides if (padContent) 0.dp else bottomChrome,
     ) {
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding()) {
+    Box(Modifier.fillMaxSize().liquidBackdrop().imePadding()) {
         Row(Modifier.fillMaxSize()) {
             if (wide && showNav) {
-                NavigationRail(Modifier.statusBarsPadding()) {
+                NavigationRail(Modifier.statusBarsPadding().then(if (glassOn) Modifier.glass(androidx.compose.foundation.shape.RoundedCornerShape(24.dp)) else Modifier), containerColor = if (glassOn) Color.Transparent else MaterialTheme.colorScheme.surface) {
                     topDestinations.forEach { d ->
                         NavigationRailItem(
                             selected = route == d.route,
@@ -249,12 +251,12 @@ fun AppRoot(activity: MainActivity, settings: AppSettings) {
             Box(
                 Modifier.weight(1f).fillMaxSize()
                     .padding(bottom = if (padContent && !wide) bottomChrome else 0.dp)
-                    .glassSource(glassState, glassOn && !padContent && (showNav || showMini))
-                    .background(MaterialTheme.colorScheme.background)
+                    .glassSource(glassState, blurOn && !padContent && (showNav || showMini))
+                    .liquidBackdrop()
             ) {
                 // Inside the captured content glass can't sample itself → frosted tint only.
                 androidx.compose.runtime.CompositionLocalProvider(
-                    com.vidora.app.ui.theme.LocalGlass provides com.vidora.app.ui.theme.GlassPrefs(glassOn, null)
+                    com.vidora.app.ui.theme.LocalGlass provides com.vidora.app.ui.theme.GlassPrefs(glassOn, null, blurOn)
                 ) {
                 NavHost(nav, startDestination = Routes.HOME, modifier = Modifier.fillMaxSize()) {
                     composable(Routes.HOME) { HomeScreen(nav, actions, settings) }

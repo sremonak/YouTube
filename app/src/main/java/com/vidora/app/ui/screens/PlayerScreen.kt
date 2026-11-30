@@ -1,6 +1,10 @@
 package com.vidora.app.ui.screens
 
-import androidx.compose.material3.TextButton
+import com.vidora.app.ui.theme.LiquidButton as Button
+import com.vidora.app.ui.theme.LiquidTextButton as TextButton
+import com.vidora.app.ui.theme.LiquidIconButton as IconButton
+import com.vidora.app.ui.theme.LiquidListItem as ListItem
+
 import com.vidora.app.ui.theme.GlassBottomSheet
 import com.vidora.app.ui.theme.glass
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -80,15 +84,12 @@ import com.vidora.app.ui.icons.Verified
 import com.vidora.app.ui.icons.WatchLater
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
