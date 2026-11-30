@@ -102,19 +102,25 @@ fun LiquidFilterChip(selected: Boolean, onClick: () -> Unit, label: @Composable 
     val active = LocalGlass.current.enabled
     val shape = if (active) CircleShape else FilterChipDefaults.shape
     androidx.compose.material3.FilterChip(selected, onClick, label,
-        modifier = if (active) modifier.glass(shape, tint = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface, fallbackAlpha = if (selected) 0.60f else 0.22f) else modifier,
+        // Keep the native 32dp painted chip inside its 48dp interaction target.
+        // Applying glass to the outer modifier painted all the touch padding as a giant pill.
+        modifier = modifier,
         enabled = enabled, leadingIcon = leadingIcon, trailingIcon = trailingIcon, shape = shape,
-        colors = if (active) FilterChipDefaults.filterChipColors(containerColor = Color.Transparent, selectedContainerColor = Color.Transparent) else FilterChipDefaults.filterChipColors(),
-        border = if (active) null else FilterChipDefaults.filterChipBorder(enabled, selected))
+        colors = if (active) FilterChipDefaults.filterChipColors(
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f),
+            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.60f),
+        ) else FilterChipDefaults.filterChipColors(),
+        border = if (active) BorderStroke(0.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)) else FilterChipDefaults.filterChipBorder(enabled, selected))
 }
 
 @Composable
 fun LiquidAssistChip(onClick: () -> Unit, label: @Composable () -> Unit, modifier: Modifier = Modifier, leadingIcon: (@Composable () -> Unit)? = null) {
     val active = LocalGlass.current.enabled
     androidx.compose.material3.AssistChip(onClick, label,
-        modifier = if (active) modifier.glass(CircleShape, fallbackAlpha = 0.22f) else modifier,
+        modifier = modifier,
+        colors = if (active) AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f)) else AssistChipDefaults.assistChipColors(),
         leadingIcon = leadingIcon, shape = if (active) CircleShape else AssistChipDefaults.shape,
-        border = if (active) null else AssistChipDefaults.assistChipBorder(true))
+        border = if (active) BorderStroke(0.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)) else AssistChipDefaults.assistChipBorder(true))
 }
 
 @Composable
