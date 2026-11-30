@@ -217,10 +217,12 @@ fun GlassBottomSheet(
     val shape = RoundedCornerShape(topStart = VidoraSpace.sheetCorner, topEnd = VidoraSpace.sheetCorner)
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
-        modifier = if (glass) modifier.glass(shape, tint = containerColor ?: MaterialTheme.colorScheme.surfaceContainerLow, fallbackAlpha = 0.96f) else modifier,
+        // ModalBottomSheet owns the translated surface. An outer clip/draw modifier
+        // would stay at the un-translated window origin and hide the sheet content.
+        modifier = if (glass) modifier.border(0.7.dp, glassEdge(), shape) else modifier,
         sheetState = sheetState,
         shape = shape,
-        containerColor = if (glass) Color.Transparent else containerColor ?: glassContainerColor(),
+        containerColor = containerColor ?: glassContainerColor(),
         tonalElevation = if (glass) 0.dp else androidx.compose.material3.BottomSheetDefaults.Elevation,
         scrimColor = if (glass) Color.Black.copy(alpha = 0.22f) else androidx.compose.material3.BottomSheetDefaults.ScrimColor,
     ) {

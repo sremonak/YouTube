@@ -8,7 +8,7 @@ The same appearance setting controls the entire system; switching it off keeps s
 ## Rendering policy
 - Floating page/chrome backdrops may use GPU blur on supported Android 12+ devices. Cross-window blur is best-effort and can be disabled by the OS.
 - Scrolling cards/controls inside captured content use a static frosted fill, reflected-light gradient and hairline optical edge. They never capture/blur themselves (avoids feedback and recursive rendering).
-- Static controls no longer allocate one GraphicsLayer per glass modifier; only real backdrop-blurring surfaces need one.
+- Static controls no longer allocate a separate backdrop-capture GraphicsLayer per glass modifier; only real backdrop-blurring surfaces need that extra capture layer. Normal rounded clipping still uses Compose's rendering infrastructure.
 - Low-memory and reduced-motion mode retain glass styling but disable expensive backdrop recording/blur. No animated decorative wallpaper, sensor-driven parallax, shader download or additional dependency is introduced.
 - Opaque-enough tint and contrast-preserving foreground colours take priority over transparency. Inputs retain visible focus/error outlines; destructive actions and selected controls retain their distinct state.
 
